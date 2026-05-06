@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ====================== Custom Styles ====================== */
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: #0A0A0A;
+  color: #ffffff;
+}
+
+:root {
+  --purple: #7C3AED;
+  --purple-light: #A78BFA;
+  --yellow: #FACC15;
+  --yellow-glow: #FDE047;
+  --dark: #0A0A0A;
+  --dark-2: #121212;
+}
+
+/* Gradient Text */
+.gradient-text {
+  background: linear-gradient(90deg, #7C3AED, #FACC15);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Glass / Card Effect */
+.glass {
+  background: rgba(18, 18, 18, 0.7);
+  border: 1px solid rgba(124, 58, 237, 0.2);
+  backdrop-filter: blur(12px);
+}
+
+/* Yellow Glow */
+.yellow-glow {
+  text-shadow: 0 0 20px #FACC15;
+}
+
+/* Smooth Scroll */
+html {
+  scroll-behavior: smooth;
+}
