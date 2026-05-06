@@ -30,24 +30,24 @@ const MILESTONES: Milestone[] = [
     id: 2,
     title: 'Logo & Visual System',
     sub: 'Pull Blocks. Master Crypto. — identity finalized',
-    status: 'done',
-    date: 'May 6, 2026',
+    status: 'active',
+    date: 'In Progress',
     tag: 'DESIGN',
   },
   {
     id: 3,
     title: 'Full Word Database',
     sub: '300 Easy · 400 Medium · 500 Hard — 1,200 topic cards',
-    status: 'active',
-    date: 'in progress',
+    status: 'pending',
+    date: 'Coming Soon',
     tag: 'CONTENT',
   },
   {
     id: 4,
     title: 'Core Jenga Engine',
     sub: 'Block physics · Topic cards · Quiz system · Lives & stability',
-    status: 'active',
-    date: 'in progress',
+    status: 'pending',
+    date: 'Coming Soon',
     tag: 'GAME',
   },
   {
@@ -93,7 +93,7 @@ const MILESTONES: Milestone[] = [
 ];
 
 // LAUNCH TARGET — update this to your actual date
-const LAUNCH_DATE = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+const LAUNCH_DATE = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
 
 const doneCount = MILESTONES.filter(m => m.status === 'done').length;
 const activeCount = MILESTONES.filter(m => m.status === 'active').length;
@@ -115,7 +115,7 @@ function useCountdown(target: Date) {
   useEffect(() => {
     const id = setInterval(() => setTime(calc()), 1000);
     return () => clearInterval(id);
-  }, [target.getTime()]);
+  }, []);
   return time;
 }
 
