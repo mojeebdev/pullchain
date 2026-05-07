@@ -30,24 +30,24 @@ const MILESTONES: Milestone[] = [
     id: 2,
     title: 'Logo & Visual System',
     sub: 'Pull Blocks. Master Crypto. — identity finalized',
-    status: 'active',
-    date: 'In Progress',
+    status: 'done',
+    date: 'May 6, 2026',
     tag: 'DESIGN',
   },
   {
     id: 3,
     title: 'Full Word Database',
     sub: '300 Easy · 400 Medium · 500 Hard — 1,200 topic cards',
-    status: 'pending',
-    date: 'Coming Soon',
+    status: 'active',
+    date: 'in Progress',
     tag: 'CONTENT',
   },
   {
     id: 4,
     title: 'Core Jenga Engine',
     sub: 'Block physics · Topic cards · Quiz system · Lives & stability',
-    status: 'pending',
-    date: 'Coming Soon',
+    status: 'active',
+    date: 'in Progress',
     tag: 'GAME',
   },
   {
@@ -93,7 +93,7 @@ const MILESTONES: Milestone[] = [
 ];
 
 // LAUNCH TARGET — update this to your actual date
-const LAUNCH_DATE = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+const LAUNCH_DATE = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
 
 const doneCount = MILESTONES.filter(m => m.status === 'done').length;
 const activeCount = MILESTONES.filter(m => m.status === 'active').length;
