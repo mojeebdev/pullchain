@@ -1,0 +1,157 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+}
+
+// ── ENUMS ──────────────────────────────────────────────
+
+enum Difficulty {
+  easy
+  medium
+  hard
+}
+
+enum TopicStatus {
+  locked
+  unlocked
+  learned
+  passed
+}
+
+enum SessionStatus {
+  active
+  completed
+  failed
+}
+
+enum LeaderboardMode {
+  learning
+  elite
+}
+
+// ── MODELS ─────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  privy_id     String   @unique
+  wallet       String?  @unique
+  email        String?
+  username     String   @unique
+  avatar_seed  String   @default(cuid())
+  created_at   DateTime @default(now())
+  updated_at   DateTime @updatedAt
+
+  // Relations
+  progress     Progress[]
+  sessions     Session[]
+  certificates Certificate[]
+  leaderboard  LeaderboardEntry[]
+
+  @@map("users")
+}
+
+model Progress {
+  id           String      @id @default(cuid())
+  user_id      String
+  difficulty   Difficulty
+  topic_id     String      // references word slug from lib/words
+  status       TopicStatus @default(locked)
+  quiz_score   Int?        // 0-5, null if not attempted
+  attempts     Int         @default(0)
+  completed_at DateTime?
+  created_at   DateTime    @default(now())
+  updated_at   DateTime    @updatedAt
+
+  // Relations
+  user         User        @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, topic_id, difficulty])
+  @@index([user_id])
+  @@index([user_id, difficulty])
+  @@map("progress")
+}
+
+model Session {
+  id                   String        @id @default(cuid())
+  user_id              String
+  difficulty           Difficulty
+  lives                Int           @default(3)      // 3 lives per session
+  stability            Int           @default(100)    // 0-100, drops 20 on quiz fail
+  current_block_index  Int           @default(0)      // which block user is on
+  checkpoint_index     Int           @default(0)      // last solidified block index
+  score                Int           @default(0)
+  streak               Int           @default(0)
+  best_streak          Int           @default(0)
+  words_seen           String[]      @default([])     // topic_ids seen this session
+  started_at           DateTime      @default(now())
+  ended_at             DateTime?
+  status               SessionStatus @default(active)
+
+  // Relations
+  user                 User          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  quiz_attempts        QuizAttempt[]
+
+  @@index([user_id])
+  @@index([user_id, status])
+  @@map("sessions")
+}
+
+model QuizAttempt {
+  id          String   @id @default(cuid())
+  session_id  String
+  topic_id    String
+  answers     Json     // int[] — selected answer indices per question
+  score       Int      // 0-5
+  passed      Boolean  // score >= 4
+  time_taken  Int      // seconds to complete quiz
+  created_at  DateTime @default(now())
+
+  // Relations
+  session     Session  @relation(fields: [session_id], references: [id], onDelete: Cascade)
+
+  @@index([session_id])
+  @@map("quiz_attempts")
+}
+
+model Certificate {
+  id            String     @id @default(cuid())
+  user_id       String
+  difficulty    Difficulty
+  score         Int
+  words_learned Int
+  issued_at     DateTime   @default(now())
+
+  // NFT fields — null until minted
+  nft_token_id  Int?
+  tx_hash       String?
+  minted_at     DateTime?
+
+  // Relations
+  user          User       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, difficulty])  // one cert per difficulty per user
+  @@index([user_id])
+  @@map("certificates")
+}
+
+model LeaderboardEntry {
+  id          String          @id @default(cuid())
+  user_id     String
+  difficulty  Difficulty
+  mode        LeaderboardMode @default(learning)
+  score       Int
+  time_taken  Int             // seconds — used for elite mode tiebreaker
+  created_at  DateTime        @default(now())
+
+  // Relations
+  user        User            @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([difficulty, mode, score])  // optimised for leaderboard queries
+  @@index([user_id])
+  @@map("leaderboard")
+}

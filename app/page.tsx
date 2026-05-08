@@ -37,7 +37,7 @@ const MILESTONES: Milestone[] = [
   {
     id: 3,
     title: 'Full Word Database',
-    sub: '300 Easy · 400 Medium · 500 Hard — 1,200 topic cards',
+    sub: '500 Easy (done) · 500 Medium (in progress) · 500 Hard (soon) — 1,200 topic cards',
     status: 'active',
     date: 'in Progress',
     tag: 'CONTENT',
