@@ -1,84 +1,48 @@
-# PullChain — Project Context for Claude
+# PullChain — Full Project Context for Claude
 
 **Product Name:** PullChain  
-**Domain:** pullchain.fun  
+**Domain:** https://pullchain.fun  
 **X:** @PullChainFun  
-**Builder:** Mojeeb Titilayo (@mojeebeth) — BlindspotLab — Lagos, Nigeria
+**Builder:** Mojeeb Titilayo (@mojeebeth)
 
-## Vision
-PullChain is a **premium gamified Web3 education platform** on Base.  
-Core mechanic: **Jenga-style tower** — pull blocks to learn crypto/Web3 terms.  
-Pass quiz → solidify block (tower grows stronger).  
-Fail → tower becomes unstable. Collapse = game over.
+## Current State
+- Core Jenga game components and pages are built
+- Word databases (`easy.ts`, `medium.ts`, `hard.ts`, `slang.ts`) are ready
+- We are now building the supporting components
 
-The goal is to make learning crypto **addictive, memorable, and actually useful**.
+## Design System (Strict)
+- Primary Purple: `#7C3AED`
+- Accent Yellow: `#FACC15`
+- Background: `#050508`
+- Style: Minimal, premium, modern Web3. Clean, sharp, luxurious dark aesthetic.
 
----
+## Next Priority (Build These Now)
 
-### Core Game Loop (Very Important)
+Please build the following components and utilities:
 
-1. Choose Difficulty (Easy → Medium → Hard)
-2. Jenga Tower loads
-3. Player pulls a block → Topic Card appears (short, rich content)
-4. Read (timer) → Take Quiz (5 MCQs)
-5. Pass (≥80%) → Block is "solidified" and placed on top (tower grows)
-6. Fail → Block removed, stability drops, lose life
-7. Complete all blocks in a difficulty → Mint NFT Certificate on Base
-8. Unlock Elite Slang Mode + Leaderboard
+### 1. Quiz System
+- `lib/quiz/generator.ts` → Function to generate 5 good MCQs from a Word object
 
----
+### 2. UI Components (`components/ui/`)
+- `Button.tsx`
+- `Badge.tsx`
+- `Modal.tsx`
 
-### Design System (Strict)
+### 3. Certificate Components (`components/certificate/`)
+- `CertCard.tsx`
+- `MintButton.tsx`
 
-- **Colors:**
-  - Primary Purple: `#7C3AED`
-  - Accent Yellow: `#FACC15`
-  - Background: `#050508` (void black)
-  - Text: White + soft grays
+### 4. Profile Components (`components/profile/`)
+- `Avatar.tsx`
+- `ProfileSetup.tsx`
 
-- **Fonts:**
-  - Display: **Clash Display** or **Space Grotesk**
-  - Body: **Inter**
-  - Mono: **Space Mono**
+**Rules:**
+- Use TypeScript (strict)
+- Follow the design system (Purple + Yellow)
+- Make them reusable, clean, and premium
+- Use Framer Motion where appropriate
+- Mobile responsive
 
-- **Style:** Minimal, premium, sharp, dark, modern Web3.  
-  No heavy borders, clean spacing, subtle glows on yellow/purple.
+Start with `lib/quiz/generator.ts`, then move to UI components, then Certificate and Profile.
 
----
-
-### Tech Stack (Current + Future)
-
-- **Framework:** Next.js 15 (App Router) + TypeScript (strict)
-- **Styling:** Tailwind CSS + custom `countdown.css`
-- **Animations:** Framer Motion
-- **Auth:** Privy (wallet + email)
-- **Database:** Supabase + Prisma
-- **Web3:** Wagmi v2 + Viem (Base chain)
-- **Smart Contracts:** Solidity (ERC-721 certificates on Base)
-- **Deployment:** Vercel
-
----
-
-### Folder Structure (Target)
-pullchain-timeline/
-├── app/
-│   ├── countdown/          # Current live timeline page
-│   ├── learn/
-│   │   ├── page.tsx
-│   │   └── [difficulty]/
-│   ├── quiz/
-│   ├── certificate/
-│   ├── leaderboard/
-│   └── layout.tsx
-├── components/
-│   ├── game/               # JengaTower, JengaBlock, TopicCard, QuizPanel etc.
-│   ├── ui/
-│   └── certificate/
-├── lib/
-│   ├── words/              # easy.ts, medium.ts, hard.ts
-│   ├── quiz/
-│   └── web3.ts
-├── contracts/              # Solidity
-├── prisma/                 # Schema
-├── public/
-└── CLAUDE.md               # This file
+Wait for my feedback after each part.
