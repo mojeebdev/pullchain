@@ -8,7 +8,7 @@ import type { Word } from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
 import { hardWords } from '@/lib/words/hard';
 import { buildTower } from '@/components/game/types';
-import type { TowerBlock } from '@/components/game/types';
+import { TowerBlock } from '@/components/game/types';
 import JengaTower from '@/components/game/JengaTower';
 import TopicCard from '@/components/game/TopicCard';
 import QuizPanel from '@/components/game/QuizPanel';

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import type { Word } from '@/lib/words/easy';
+import type { Word } from '@/lib/words/type';
 
 // Per-category accent colours
 const CATEGORY_STYLES: Record<string, string> = {

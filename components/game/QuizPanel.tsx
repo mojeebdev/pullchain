@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useMemo } from 'react';
 import type { Word } from '@/lib/words/easy';
-import type { QuizQuestion } from './types';
+import { QuizQuestion } from '@/components/game/types';
 
 // ─── Question generator ──────────────────────────────────────────────────────
 

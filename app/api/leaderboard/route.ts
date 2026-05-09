@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { Difficulty, LeaderboardMode } from '@prisma/client';
+
+export async function GET(request: NextRequest) {
+  try {
+    const difficulty = request.nextUrl.searchParams.get('difficulty');
+    const mode = request.nextUrl.searchParams.get('mode') || 'learning';
+    const limit = Math.min(parseInt(request.nextUrl.searchParams.get('limit') || '50'), 100);
+
+    if (!difficulty) {
+      return NextResponse.json(
+        { error: 'Missing difficulty parameter' },
+        { status: 400 }
+      );
+    }
+
+    const leaderboard = await prisma.leaderboardEntry.findMany({
+      where: {
+        difficulty: difficulty as Difficulty,
+        mode: mode as LeaderboardMode,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            avatar_seed: true,
+          },
+        },
+      },
+      orderBy:
+        mode === 'elite'
+          ? [{ score: 'desc' }, { time_taken: 'asc' }]
+          : { score: 'desc' },
+      take: limit,
+    });
+
+    const withRank = leaderboard.map((entry, index) => ({
+      ...entry,
+      rank: index + 1,
+    }));
+
+    return NextResponse.json({ leaderboard: withRank }, { status: 200 });
+  } catch (error) {
+    console.error('Leaderboard fetch error:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch leaderboard' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const { userId, difficulty, mode, score, timeTaken } = await request.json();
+
+    if (!userId || !difficulty || !score || !timeTaken) {
+      return NextResponse.json(
+        { error: 'Missing required fields' },
+        { status: 400 }
+      );
+    }
+
+    const entry = await prisma.leaderboardEntry.create({
+      data: {
+        user_id: userId,
+        difficulty: difficulty as Difficulty,
+        mode: (mode as LeaderboardMode) || 'learning',
+        score,
+        time_taken: timeTaken,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            username: true,
+            avatar_seed: true,
+          },
+        },
+      },
+    });
+
+    return NextResponse.json({ entry }, { status: 200 });
+  } catch (error) {
+    console.error('Leaderboard entry create error:', error);
+    return NextResponse.json(
+      { error: 'Failed to create leaderboard entry' },
+      { status: 500 }
+    );
+  }
+}

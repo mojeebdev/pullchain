@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import type { TowerBlock } from './types';
+import { TowerBlock } from '@/components/game/types';
 
 interface JengaBlockProps {
   block: TowerBlock;

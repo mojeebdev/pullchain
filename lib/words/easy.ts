@@ -1,14 +1,5 @@
-export type Difficulty = 'easy';
-export interface Word {
-  id: string;
-  term: string;
-  category: string;
-  definition: string;
-  useCase: string;
-  trenchExample: string;
-  difficulty: Difficulty;
-  distractors: [string, string, string];
-}
+import type { Word } from './type';
+export type { Word };
 export const easyWords: Word[] = [
   {
     id: "easy-001",

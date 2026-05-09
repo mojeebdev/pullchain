@@ -3,7 +3,7 @@
 import { motion, useAnimation } from 'framer-motion';
 import { useEffect, useRef, useMemo } from 'react';
 import JengaBlock from './JengaBlock';
-import type { TowerBlock } from './types';
+import { TowerBlock } from '@/components/game/types';
 
 interface JengaTowerProps {
   blocks: TowerBlock[];

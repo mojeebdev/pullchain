@@ -1,128 +1,206 @@
 'use client';
-
+import { useUser } from '@/hooks/useUser';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { easyWords } from '@/lib/words/easy';
-import { mediumWords } from '@/lib/words/medium';
-import { hardWords } from '@/lib/words/hard';
+import { AppNav, Loader } from '@/components/AppShell';
 
 const DIFFICULTIES = [
   {
-    id: 'easy',
-    label: 'Easy',
-    sub: 'Crypto Basics',
-    desc: 'HODLing, wallets, gas fees — the fundamentals every trader needs to know.',
-    words: easyWords.length,
-    emoji: '🟢',
-    border: 'border-purple-500/25',
-    glow:   'hover:shadow-[0_0_32px_rgba(124,58,237,0.12)]',
-    badge:  'text-purple-300 bg-purple-500/10 border-purple-500/20',
-    bg:     'bg-gradient-to-br from-purple-500/[0.07] to-transparent',
+    id: 'easy', label: 'Easy',
+    desc: 'Foundational crypto terms. Wallets, gas, NFTs, slang, market basics.',
+    words: '500 topics', num: '01',
+    color: '#9D6FFF', border: 'rgba(157,111,255,0.28)', glow: 'rgba(157,111,255,0.07)',
   },
   {
-    id: 'medium',
-    label: 'Medium',
-    sub: 'DeFi & Protocols',
-    desc: 'AMMs, liquidity pools, yield farming — go deeper into on-chain mechanics.',
-    words: mediumWords.length,
-    emoji: '🟡',
-    border: 'border-yellow-400/20',
-    glow:   'hover:shadow-[0_0_32px_rgba(250,204,21,0.08)]',
-    badge:  'text-yellow-300 bg-yellow-400/10 border-yellow-400/20',
-    bg:     'bg-gradient-to-br from-yellow-400/[0.05] to-transparent',
+    id: 'medium', label: 'Medium',
+    desc: 'DeFi mechanics, protocol internals, AMMs, liquidations, MEV, oracles.',
+    words: '500 topics', num: '02',
+    color: '#FACC15', border: 'rgba(250,204,21,0.28)', glow: 'rgba(250,204,21,0.06)',
   },
   {
-    id: 'hard',
-    label: 'Hard',
-    sub: 'Trenches Only',
-    desc: 'Obscure protocols, high-risk strategies — for those deep in the meta.',
-    words: hardWords.length,
-    emoji: '🔴',
-    border: 'border-red-400/20',
-    glow:   'hover:shadow-[0_0_32px_rgba(239,68,68,0.08)]',
-    badge:  'text-red-300 bg-red-400/10 border-red-400/20',
-    bg:     'bg-gradient-to-br from-red-400/[0.05] to-transparent',
+    id: 'hard', label: 'Hard',
+    desc: 'ZK proofs, EVM internals, consensus research. Builders and researchers only.',
+    words: '500 topics', num: '03',
+    color: '#FF3B5C', border: 'rgba(255,59,92,0.28)', glow: 'rgba(255,59,92,0.06)',
   },
-] as const;
+];
+
+const HOW = [
+  { n: '01', t: 'Pull a block', d: 'Click any block in the Jenga tower to open its topic card.' },
+  { n: '02', t: 'Learn the term', d: 'Read the definition, use case, and trench example.' },
+  { n: '03', t: 'Pass the quiz', d: 'Answer 5 MCQs. Score 4/5 or higher to solidify the block.' },
+  { n: '04', t: 'Earn your cert', d: 'Clear the tier and mint your soulbound NFT on Base.' },
+];
 
 export default function LearnPage() {
+  const { user, loading } = useUser();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && !user) router.push('/login');
+  }, [user, loading]);
+
+  if (loading) return <Loader />;
+
   return (
-    <main className="min-h-screen bg-[#050508] flex flex-col items-center px-4 py-12">
+    <div style={{ minHeight: '100vh', background: 'var(--void-01)' }}>
+      <AppNav />
 
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="text-center mb-10"
-      >
-        <Link href="/" className="text-[11px] font-mono text-white/25 hover:text-white/50 transition-colors uppercase tracking-[0.2em]">
-          ← PullChain
-        </Link>
-        <h1 className="mt-4 font-display text-3xl sm:text-4xl font-bold text-white tracking-tight">
-          Choose your difficulty
-        </h1>
-        <p className="mt-2 text-sm text-white/35 max-w-[280px] mx-auto leading-relaxed">
-          Pull blocks · read the term · ace the quiz — don't topple the tower.
-        </p>
-      </motion.div>
+      <div style={{
+        maxWidth: '1100px', margin: '0 auto',
+        padding: 'clamp(40px,6vh,72px) clamp(20px,4vw,56px)',
+      }}>
 
-      {/* Difficulty cards */}
-      <div className="w-full max-w-sm space-y-3">
-        {DIFFICULTIES.map((d, i) => (
-          <motion.div
-            key={d.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.08 + 0.1, type: 'spring', damping: 20, stiffness: 200 }}
-          >
-            <Link href={`/learn/${d.id}`}>
-              <div
-                className={[
-                  'group relative rounded-2xl border p-5 cursor-pointer',
-                  'transition-all duration-200 active:scale-[0.98]',
-                  d.bg, d.border, d.glow,
-                ].join(' ')}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${d.badge}`}>
-                        {d.label}
-                      </span>
-                      <span className="text-[11px] font-mono text-white/25">
-                        {d.words} terms
-                      </span>
+        {/* Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          style={{ marginBottom: '48px' }}
+        >
+          <div style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.2em', textTransform: 'uppercase',
+            color: '#9D6FFF', marginBottom: '16px',
+            display: 'flex', alignItems: 'center', gap: '10px',
+          }}>
+            <span style={{ width: '16px', height: '1px', background: '#9D6FFF', display: 'block' }} />
+            Choose your difficulty
+          </div>
+          <h1 style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 'clamp(36px,5.5vw,72px)',
+            fontWeight: 700, letterSpacing: '-0.04em',
+            lineHeight: 0.92, color: 'var(--ink-primary)', margin: 0,
+          }}>
+            Pick a tier.<br />
+            <span style={{ color: '#9D6FFF' }}>Pull blocks.</span>
+          </h1>
+        </motion.div>
+
+        {/* Difficulty grid */}
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(3,1fr)',
+          gap: '3px', background: 'var(--void-05)',
+          border: '1px solid var(--void-05)',
+          marginBottom: '48px',
+        }}>
+          {DIFFICULTIES.map((d, i) => (
+            <motion.div
+              key={d.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08 + i * 0.08, duration: 0.45 }}
+            >
+              <Link href={`/learn/${d.id}`} style={{ textDecoration: 'none', display: 'block', height: '100%' }}>
+                <div
+                  style={{
+                    background: 'var(--void-02)', padding: '32px 28px',
+                    height: '100%', cursor: 'pointer',
+                    transition: 'background 0.2s, border-bottom-color 0.2s',
+                    borderBottom: '2px solid transparent',
+                    display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = d.glow;
+                    e.currentTarget.style.borderBottomColor = d.color;
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = 'var(--void-02)';
+                    e.currentTarget.style.borderBottomColor = 'transparent';
+                  }}
+                >
+                  <div>
+                    <div style={{
+                      display: 'flex', justifyContent: 'space-between',
+                      alignItems: 'flex-start', marginBottom: '24px',
+                    }}>
+                      <span style={{
+                        fontFamily: 'var(--font-body)', fontSize: '8px',
+                        letterSpacing: '0.16em', textTransform: 'uppercase',
+                        color: d.color, border: `1px solid ${d.border}`,
+                        padding: '3px 8px',
+                      }}>{d.words}</span>
+                      <span style={{
+                        fontFamily: 'var(--font-accent)', fontSize: '10px',
+                        fontWeight: 700, color: 'var(--void-07)',
+                      }}>{d.num}</span>
                     </div>
-                    <h2 className="font-display text-lg font-bold text-white leading-tight">
-                      {d.sub}
-                    </h2>
-                    <p className="mt-1 text-[13px] text-white/45 leading-relaxed">
-                      {d.desc}
-                    </p>
+
+                    <div style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 'clamp(28px,3.5vw,44px)',
+                      fontWeight: 700, letterSpacing: '-0.03em',
+                      color: d.color, lineHeight: 1,
+                      marginBottom: '14px',
+                    }}>{d.label}</div>
+
+                    <div style={{
+                      fontFamily: 'var(--font-body)', fontSize: '11px',
+                      color: 'var(--ink-tertiary)', lineHeight: 1.8,
+                      marginBottom: '28px',
+                    }}>{d.desc}</div>
                   </div>
-                  <span className="shrink-0 text-white/20 group-hover:text-white/55 transition-colors text-xl mt-0.5">
-                    →
-                  </span>
+
+                  <div style={{
+                    paddingTop: '16px', borderTop: '1px solid var(--void-05)',
+                    display: 'flex', justifyContent: 'space-between',
+                    alignItems: 'center',
+                  }}>
+                    <span style={{
+                      fontFamily: 'var(--font-body)', fontSize: '9px',
+                      letterSpacing: '0.12em', textTransform: 'uppercase',
+                      color: d.color,
+                    }}>Start →</span>
+                    <span style={{
+                      fontFamily: 'var(--font-body)', fontSize: '9px',
+                      color: 'var(--ink-tertiary)',
+                    }}>3 lives · Quiz gated</span>
+                  </div>
                 </div>
+              </Link>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* How it works */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.35 }}
+        >
+          <div style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.2em', textTransform: 'uppercase',
+            color: 'var(--ink-tertiary)', marginBottom: '16px',
+          }}>How it works</div>
+          <div style={{
+            display: 'grid', gridTemplateColumns: 'repeat(4,1fr)',
+            gap: '3px', background: 'var(--void-05)',
+            border: '1px solid var(--void-05)',
+          }}>
+            {HOW.map(({ n, t, d }) => (
+              <div key={n} style={{ background: 'var(--void-02)', padding: '24px 20px' }}>
+                <div style={{
+                  fontFamily: 'var(--font-accent)', fontSize: '10px',
+                  fontWeight: 900, color: '#7C3AED',
+                  marginBottom: '12px',
+                }}>{n}</div>
+                <div style={{
+                  fontFamily: 'var(--font-display)', fontSize: '14px',
+                  fontWeight: 600, letterSpacing: '-0.01em',
+                  color: 'var(--ink-primary)', marginBottom: '6px',
+                }}>{t}</div>
+                <div style={{
+                  fontFamily: 'var(--font-body)', fontSize: '10px',
+                  color: 'var(--ink-tertiary)', lineHeight: 1.8,
+                }}>{d}</div>
               </div>
-            </Link>
-          </motion.div>
-        ))}
+            ))}
+          </div>
+        </motion.div>
       </div>
-
-      {/* Rules note */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.45 }}
-        className="mt-10 flex items-center gap-4 text-[11px] font-mono text-white/20 uppercase tracking-widest"
-      >
-        <span>♥ ♥ ♥ 3 lives</span>
-        <span className="text-white/10">·</span>
-        <span>tower falls = game over</span>
-      </motion.div>
-
-    </main>
+    </div>
   );
 }

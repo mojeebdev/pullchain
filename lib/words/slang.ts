@@ -1,14 +1,5 @@
-export type SlangVibe = 'bullish' | 'bearish' | 'neutral' | 'chaotic';
-export interface SlangWord {
-  id: string;
-  slang: string;
-  origin: string;
-  definition: string;
-  example: string;
-  vibe: SlangVibe;
-  difficulty: 'elite';
-  distractors: [string, string, string];
-}
+import type { SlangWord } from './type';
+export type { SlangWord };
 export const slangWords: SlangWord[] = [
   {
     id: "slang-001",

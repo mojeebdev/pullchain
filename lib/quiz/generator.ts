@@ -1,4 +1,4 @@
-import type { Word } from '@/lib/words/easy';
+import type { Word } from '@/components/game/types';
 
 export interface MCQ {
   id: string;
@@ -15,7 +15,10 @@ function shuffle<T>(arr: T[]): T[] {
   return [...arr].sort(() => Math.random() - 0.5);
 }
 
-function buildOption(correct: string, wrongs: string[]): { options: string[]; correctIndex: number } {
+function buildOption(
+  correct: string,
+  wrongs: string[]
+): { options: string[]; correctIndex: number } {
   const options = shuffle([correct, ...wrongs.slice(0, 3)]);
   return { options, correctIndex: options.indexOf(correct) };
 }
@@ -23,12 +26,13 @@ function buildOption(correct: string, wrongs: string[]): { options: string[]; co
 /**
  * Generates 5 MCQs for a given word using the word pool for distractors.
  * Covers: definition, category, use-case, trench quote identification, term reverse-lookup.
+ * Works across all difficulty tiers — easy, medium, hard.
  */
 export function generateQuestions(word: Word, pool: Word[]): MCQ[] {
-  const others = pool.filter((w) => w.id !== word.id);
+  const others = pool.filter(w => w.id !== word.id);
 
   // Q1 — Definition: "What does X mean?"
-  const q1 = (() => {
+  const q1: MCQ = (() => {
     const { options, correctIndex } = buildOption(word.definition, word.distractors);
     return {
       id: 'q-def',
@@ -38,9 +42,9 @@ export function generateQuestions(word: Word, pool: Word[]): MCQ[] {
     };
   })();
 
-  // Q2 — Category: "Which category is X in?"
-  const q2 = (() => {
-    const cats = [...new Set(others.map((w) => w.category))].filter((c) => c !== word.category);
+  // Q2 — Category: "Which category does X belong to?"
+  const q2: MCQ = (() => {
+    const cats = [...new Set(others.map(w => w.category))].filter(c => c !== word.category);
     const wrongs = pickRandom(cats.length >= 3 ? cats : [...cats, ...cats, ...cats], 3);
     const { options, correctIndex } = buildOption(word.category, wrongs);
     return {
@@ -52,8 +56,8 @@ export function generateQuestions(word: Word, pool: Word[]): MCQ[] {
   })();
 
   // Q3 — Use-case: "Which scenario shows X in action?"
-  const q3 = (() => {
-    const wrongs = pickRandom(others, 3).map((w) => w.useCase);
+  const q3: MCQ = (() => {
+    const wrongs = pickRandom(others, 3).map(w => w.useCase);
     const { options, correctIndex } = buildOption(word.useCase, wrongs);
     return {
       id: 'q-use',
@@ -63,9 +67,9 @@ export function generateQuestions(word: Word, pool: Word[]): MCQ[] {
     };
   })();
 
-  // Q4 — Trench quote: "Spot the term"
-  const q4 = (() => {
-    const wrongs = pickRandom(others, 3).map((w) => w.term);
+  // Q4 — Trench quote: "Which term fits this trench example?"
+  const q4: MCQ = (() => {
+    const wrongs = pickRandom(others, 3).map(w => w.term);
     const { options, correctIndex } = buildOption(word.term, wrongs);
     return {
       id: 'q-trench',
@@ -76,8 +80,8 @@ export function generateQuestions(word: Word, pool: Word[]): MCQ[] {
   })();
 
   // Q5 — Reverse lookup: given the definition, pick the correct term
-  const q5 = (() => {
-    const wrongs = pickRandom(others, 3).map((w) => w.term);
+  const q5: MCQ = (() => {
+    const wrongs = pickRandom(others, 3).map(w => w.term);
     const { options, correctIndex } = buildOption(word.term, wrongs);
     return {
       id: 'q-rev',

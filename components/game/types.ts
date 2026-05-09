@@ -1,4 +1,6 @@
-import type { Word } from '@/lib/words/easy';
+import type { Word } from '@/lib/words/type';
+
+export type { Word };
 
 export interface TowerBlock {
   id: string;
@@ -17,6 +19,8 @@ export interface QuizQuestion {
 
 export type GamePhase = 'idle' | 'selecting' | 'topic' | 'quiz' | 'result';
 
+export type Difficulty = 'easy' | 'medium' | 'hard';
+
 /**
  * Initialise the tower from a word array.
  * wordCount should be a multiple of 3 for clean rows.
@@ -30,4 +34,23 @@ export function buildTower(words: Word[], wordCount = 18): TowerBlock[] {
     col: (i % 3) as 0 | 1 | 2,
     isPulled: false,
   }));
+}
+
+/**
+ * Get a shuffled word list for a given difficulty.
+ * Merges all three pools for a mixed tower (optional).
+ */
+export function getWordPool(
+  difficulty: Difficulty,
+  easy: Word[],
+  medium: Word[],
+  hard: Word[]
+): Word[] {
+  const pool = difficulty === 'easy'
+    ? easy
+    : difficulty === 'medium'
+      ? medium
+      : hard;
+  // Shuffle
+  return [...pool].sort(() => Math.random() - 0.5);
 }

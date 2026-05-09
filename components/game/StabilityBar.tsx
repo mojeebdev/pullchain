@@ -4,17 +4,17 @@ import { motion, useSpring, useTransform } from 'framer-motion';
 import { useEffect } from 'react';
 
 interface StabilityBarProps {
-  /** 0 = collapsed, 100 = fully stable. */
+  
   stability: number;
   showLabel?: boolean;
 }
 
 export default function StabilityBar({ stability, showLabel = true }: StabilityBarProps) {
-  // Smooth spring so the bar glides rather than snapping
+
   const springVal = useSpring(stability, { damping: 18, stiffness: 85 });
   const widthPct  = useTransform(springVal, [0, 100], ['0%', '100%']);
 
-  // Keep spring in sync with prop changes
+ 
   useEffect(() => {
     springVal.set(stability);
   }, [stability, springVal]);
