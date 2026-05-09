@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { Difficulty, LeaderboardMode } from '@prisma/client';
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,8 +16,8 @@ export async function GET(request: NextRequest) {
 
     const leaderboard = await prisma.leaderboardEntry.findMany({
       where: {
-        difficulty: difficulty as Difficulty,
-        mode: mode as LeaderboardMode,
+        difficulty: difficulty as any,
+        mode: mode as any,
       },
       include: {
         user: {
@@ -42,7 +41,7 @@ export async function GET(request: NextRequest) {
     }));
 
     return NextResponse.json({ leaderboard: withRank }, { status: 200 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Leaderboard fetch error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch leaderboard' },
@@ -55,7 +54,7 @@ export async function POST(request: NextRequest) {
   try {
     const { userId, difficulty, mode, score, timeTaken } = await request.json();
 
-    if (!userId || !difficulty || !score || !timeTaken) {
+    if (!userId || !difficulty || score === undefined || timeTaken === undefined) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -65,8 +64,8 @@ export async function POST(request: NextRequest) {
     const entry = await prisma.leaderboardEntry.create({
       data: {
         user_id: userId,
-        difficulty: difficulty as Difficulty,
-        mode: (mode as LeaderboardMode) || 'learning',
+        difficulty: difficulty as any,
+        mode: (mode as any) || 'learning',
         score,
         time_taken: timeTaken,
       },
@@ -82,7 +81,7 @@ export async function POST(request: NextRequest) {
     });
 
     return NextResponse.json({ entry }, { status: 200 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Leaderboard entry create error:', error);
     return NextResponse.json(
       { error: 'Failed to create leaderboard entry' },

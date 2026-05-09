@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { Difficulty, TopicStatus } from '@prisma/client';
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,7 +15,7 @@ export async function GET(request: NextRequest) {
 
     const where: any = { user_id: userId };
     if (difficulty) {
-      where.difficulty = difficulty as Difficulty;
+      where.difficulty = difficulty;
     }
 
     const progress = await prisma.progress.findMany({
@@ -25,7 +24,7 @@ export async function GET(request: NextRequest) {
     });
 
     return NextResponse.json({ progress }, { status: 200 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Progress fetch error:', error);
     return NextResponse.json(
       { error: 'Failed to fetch progress' },
@@ -51,11 +50,11 @@ export async function POST(request: NextRequest) {
         user_id_topic_id_difficulty: {
           user_id: userId,
           topic_id: topicId,
-          difficulty: difficulty as Difficulty,
+          difficulty: difficulty as any,
         },
       },
       update: {
-        status: (status as TopicStatus) || undefined,
+        status: status as any,
         quiz_score: quizScore !== undefined ? quizScore : undefined,
         attempts: attempts !== undefined ? attempts : undefined,
         completed_at: status === 'passed' ? new Date() : undefined,
@@ -63,15 +62,15 @@ export async function POST(request: NextRequest) {
       create: {
         user_id: userId,
         topic_id: topicId,
-        difficulty: difficulty as Difficulty,
-        status: (status as TopicStatus) || 'locked',
+        difficulty: difficulty as any,
+        status: (status as any) || 'locked',
         quiz_score: quizScore,
         attempts: attempts || 0,
       },
     });
 
     return NextResponse.json({ progress }, { status: 200 });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Progress update error:', error);
     return NextResponse.json(
       { error: 'Failed to update progress' },
