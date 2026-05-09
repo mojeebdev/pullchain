@@ -60,7 +60,7 @@ const publicClient = createPublicClient({
   transport: http(process.env.NEXT_PUBLIC_BASE_RPC ?? 'https://mainnet.base.org'),
 });
 
-// ── Inner Component (uses useSearchParams) ─────────────────────
+// ── Inner Component ─────────────────────────────────────
 function MintPageContent() {
   const { ready, authenticated, user } = usePrivy();
   const { wallets } = useWallets();
@@ -82,12 +82,12 @@ function MintPageContent() {
     ?? user?.email?.address?.split('@')[0] 
     ?? 'anon';
 
-  // ... (rest of your logic stays exactly the same)
+  // Check if already minted
   useEffect(() => {
     async function check() {
-      if (!authenticated || !wallets[0]) { 
-        setChecking(false); 
-        return; 
+      if (!authenticated || !wallets[0]) {
+        setChecking(false);
+        return;
       }
       try {
         const address = wallets[0].address as `0x${string}`;
@@ -116,11 +116,12 @@ function MintPageContent() {
         setChecking(false);
       }
     }
+
     if (ready) check();
   }, [ready, authenticated, wallets, difficulty]);
 
+  // Mint Handler
   async function handleMint(): Promise<string> {
-    // ... (your existing mint function - unchanged)
     if (!wallets[0]) throw new Error('No wallet connected');
 
     const wallet = wallets[0];
@@ -180,6 +181,7 @@ function MintPageContent() {
     }
   }
 
+  // Loading State
   if (!ready || checking) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#050508]">
@@ -194,21 +196,93 @@ function MintPageContent() {
     );
   }
 
-  // ... (rest of your UI code remains the same - I kept it short here for space)
+  // Not Authenticated
+  if (!authenticated) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#050508] px-6 text-center">
+        <h2 className="text-3xl font-bold mb-4">Connect your wallet</h2>
+        <p className="text-zinc-400 mb-8 max-w-xs">Your certificate lives on Base forever.</p>
+        <Link 
+          href="/login"
+          className="px-8 py-4 bg-[#7C3AED] hover:bg-purple-600 transition rounded-2xl font-semibold"
+        >
+          Connect Wallet →
+        </Link>
+      </div>
+    );
+  }
 
+  // Main UI
   return (
-    <div className="min-h-screen bg-[#050508] text-white">
-      {/* Your full UI code here - unchanged */}
-      {/* ... paste the rest of your return statement from the original code */}
+    <div className="min-h-screen bg-[#050508] text-white pb-20">
+      {/* Navigation */}
+      <nav className="sticky top-0 z-50 border-b border-white/10 bg-[#050508]/90 backdrop-blur-xl">
+        <div className="max-w-2xl mx-auto px-6 py-5 flex justify-between items-center">
+          <Link href="/learn" className="text-lg font-bold tracking-tight">
+            Pull<span className="text-[#7C3AED]">Chain</span>
+          </Link>
+          <div className="text-sm font-mono text-zinc-500">
+            {wallets[0]?.address?.slice(0, 6)}...{wallets[0]?.address?.slice(-4)}
+          </div>
+        </div>
+      </nav>
+
+      <div className="max-w-2xl mx-auto px-6 pt-12">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="text-center mb-10"
+        >
+          <h1 className="text-5xl md:text-6xl font-bold tracking-tighter mb-3">
+            {alreadyMinted ? 'Certificate Claimed' : 'Ready to Mint'}
+          </h1>
+          <p className="text-zinc-400 text-lg">
+            {alreadyMinted ? 'Soulbound on Base Mainnet' : 'Your achievement is ready'}
+          </p>
+        </motion.div>
+
+        <CertCard
+          playerName={playerName}
+          difficulty={difficulty}
+          score={score}
+          totalQuestions={total * 5}
+          blocksCleared={blocks}
+          totalBlocks={total}
+        />
+
+        <div className="mt-10 space-y-4">
+          {alreadyMinted ? (
+            <>
+              <a
+                href={`https://basescan.org/token/${CONTRACT_ADDRESS}?a=${wallets[0]?.address}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block w-full py-4 text-center bg-white text-black font-semibold rounded-2xl hover:bg-zinc-200 transition"
+              >
+                View on Basescan ↗
+              </a>
+
+              <button
+                onClick={handleShare}
+                className="block w-full py-4 text-center border border-white/20 hover:bg-white/5 rounded-2xl transition"
+              >
+                Share Achievement
+              </button>
+            </>
+          ) : (
+            <MintButton onMint={handleMint} disabled={!wallets[0]} />
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
-// ── Main Export with Suspense Boundary ─────────────────────────
+// ── Main Page with Suspense ─────────────────────────────
 export default function MintPage() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-[#050508]">
+      <div className="min-h-screen bg-[#050508] flex items-center justify-center">
         <div className="text-purple-400">Loading mint page...</div>
       </div>
     }>
