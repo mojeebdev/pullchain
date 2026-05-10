@@ -1,6 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
+interface LeaderboardEntryWithUser {
+  id: string;
+  score: number;
+  time_taken: number | null;
+  user: {
+    id: string;
+    username: string;
+    avatar_seed: string;
+  };
+}
+
 export async function GET(request: NextRequest) {
   try {
     const difficulty = request.nextUrl.searchParams.get('difficulty');
@@ -35,7 +46,7 @@ export async function GET(request: NextRequest) {
       take: limit,
     });
 
-    const withRank = leaderboard.map((entry, index) => ({
+    const withRank: LeaderboardEntryWithUser[] = leaderboard.map((entry, index) => ({
       ...entry,
       rank: index + 1,
     }));
