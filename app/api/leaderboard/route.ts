@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const leaderboard = await prisma.leaderboardEntry.findMany({
+    const rawLeaderboard = await prisma.leaderboardEntry.findMany({
       where: {
         difficulty: difficulty as any,
         mode: mode as any,
@@ -47,13 +47,13 @@ export async function GET(request: NextRequest) {
       take: limit,
     });
 
-    
-    const withRank: LeaderboardEntryWithUser[] = leaderboard.map((entry, index) => ({
+    // Explicit typing to satisfy TypeScript
+    const leaderboard: LeaderboardEntryWithUser[] = rawLeaderboard.map((entry, index) => ({
       ...entry,
       rank: index + 1,
     }));
 
-    return NextResponse.json({ leaderboard: withRank }, { status: 200 });
+    return NextResponse.json({ leaderboard }, { status: 200 });
   } catch (error: any) {
     console.error('Leaderboard fetch error:', error);
     return NextResponse.json(
