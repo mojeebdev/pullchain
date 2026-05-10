@@ -18,6 +18,13 @@ import StabilityBar  from '@/components/game/StabilityBar';
 const STABILITY_DAMAGE = [22, 14, 8, 3, 0] as const;
 const DANGEROUS_BONUS  = 5;
 
+// ── Minimum blocks pulled to earn a certificate ──
+const MIN_PULLS: Record<string, number> = {
+  easy:   10,
+  medium: 14,
+  hard:   16,
+};
+
 function getWords(difficulty: string): Word[] {
   if (difficulty === 'medium') return mediumWords as unknown as Word[];
   if (difficulty === 'hard')   return hardWords   as unknown as Word[];
@@ -32,6 +39,7 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
   const { difficulty } = use(params);
   const words = getWords(difficulty);
   const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
+  const minPulls    = MIN_PULLS[difficulty] ?? 10;
 
   const [blocks,        setBlocks]        = useState<TowerBlock[]>(() => buildTower(words));
   const [stability,     setStability]     = useState(100);
@@ -102,7 +110,10 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
 
   const pulledCount = blocks.filter(b => b.isPulled).length;
   const remaining   = blocks.length - pulledCount;
-  const isVictory   = phase === 'result' && lives > 0 && stability > 0;
+
+  // Victory = game ended naturally (all gone) OR still alive — AND met the min-pull threshold
+  const survivedGame = phase === 'result' && lives > 0 && stability > 0;
+  const isVictory    = survivedGame && pulledCount >= minPulls;
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column' }}>
@@ -220,9 +231,11 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
                   <ResultScreen
                     key="result"
                     isVictory={isVictory}
+                    survivedGame={survivedGame}
                     score={totalCorrect}
                     pulled={pulledCount}
                     total={blocks.length}
+                    minPulls={minPulls}
                     difficulty={difficulty}
                     accentColor={accentColor}
                     onReplay={handleReplay}
@@ -239,11 +252,30 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
 
 // ── Result Screen ──────────────────────────────────────────────────────────────
 function ResultScreen({
-  isVictory, score, pulled, total, difficulty, accentColor, onReplay,
+  isVictory, survivedGame, score, pulled, total, minPulls, difficulty, accentColor, onReplay,
 }: {
-  isVictory: boolean; score: number; pulled: number; total: number;
-  difficulty: string; accentColor: string; onReplay: () => void;
+  isVictory: boolean;
+  survivedGame: boolean;
+  score: number;
+  pulled: number;
+  total: number;
+  minPulls: number;
+  difficulty: string;
+  accentColor: string;
+  onReplay: () => void;
 }) {
+  // Survived but didn't pull enough blocks
+  const shortfall = survivedGame && !isVictory;
+  const needed    = minPulls - pulled;
+
+  const headingColor = isVictory ? accentColor : 'var(--red)';
+  const headingLabel = isVictory
+    ? 'Tower Survived'
+    : shortfall
+      ? 'Not Enough Blocks'
+      : 'Tower Collapsed';
+  const headingWord  = isVictory ? 'WAGMI.' : shortfall ? 'SO CLOSE.' : 'REKT.';
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 32 }}
@@ -251,9 +283,9 @@ function ResultScreen({
       transition={{ type: 'spring', damping: 22, stiffness: 180 }}
       style={{
         background: 'var(--void-02)',
-        border: `1px solid ${accentColor}33`,
+        border: `1px solid ${headingColor}33`,
         padding: '32px 28px',
-        boxShadow: `0 0 48px ${accentColor}18`,
+        boxShadow: `0 0 48px ${headingColor}18`,
       }}
     >
       {/* Header */}
@@ -261,22 +293,22 @@ function ResultScreen({
         <div style={{
           fontFamily: 'var(--font-body)', fontSize: '9px',
           letterSpacing: '0.2em', textTransform: 'uppercase',
-          color: isVictory ? accentColor : 'var(--red)',
+          color: headingColor,
           marginBottom: '12px',
           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
         }}>
           <span style={{ width: '20px', height: '1px', background: 'currentColor', display: 'block' }} />
-          {isVictory ? 'Tower Survived' : 'Tower Collapsed'}
+          {headingLabel}
           <span style={{ width: '20px', height: '1px', background: 'currentColor', display: 'block' }} />
         </div>
         <div style={{
           fontFamily: 'var(--font-display)',
           fontSize: 'clamp(40px,8vw,72px)',
           fontWeight: 700, letterSpacing: '-0.04em',
-          color: isVictory ? accentColor : 'var(--red)',
+          color: headingColor,
           lineHeight: 1,
         }}>
-          {isVictory ? 'WAGMI.' : 'REKT.'}
+          {headingWord}
         </div>
       </div>
 
@@ -289,7 +321,7 @@ function ResultScreen({
       }}>
         {[
           { label: 'Correct', value: String(score) },
-          { label: 'Pulled', value: `${pulled}/${total}` },
+          { label: 'Pulled',  value: `${pulled}/${total}` },
         ].map(({ label, value }) => (
           <div key={label} style={{ background: 'var(--void-03)', padding: '16px 20px' }}>
             <div style={{
@@ -305,6 +337,47 @@ function ResultScreen({
             }}>{value}</div>
           </div>
         ))}
+      </div>
+
+      {/* Certificate progress bar — always visible */}
+      <div style={{ marginBottom: '20px' }}>
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+          marginBottom: '6px',
+        }}>
+          <span style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.14em', textTransform: 'uppercase',
+            color: 'var(--ink-tertiary)',
+          }}>Certificate threshold</span>
+          <span style={{
+            fontFamily: 'var(--font-accent)', fontSize: '11px', fontWeight: 900,
+            color: isVictory ? accentColor : 'var(--ink-tertiary)',
+          }}>{Math.min(pulled, minPulls)}/{minPulls}</span>
+        </div>
+        <div style={{
+          height: '4px', background: 'var(--void-05)', position: 'relative', overflow: 'hidden',
+        }}>
+          <motion.div
+            initial={{ width: 0 }}
+            animate={{ width: `${Math.min((pulled / minPulls) * 100, 100)}%` }}
+            transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
+            style={{
+              position: 'absolute', inset: '0 auto 0 0',
+              background: isVictory ? accentColor : shortfall ? '#FACC1588' : 'var(--red)',
+            }}
+          />
+        </div>
+        {shortfall && (
+          <p style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.12em',
+            color: 'var(--ink-tertiary)',
+            marginTop: '6px', textAlign: 'center',
+          }}>
+            Pull {needed} more block{needed !== 1 ? 's' : ''} to unlock the certificate.
+          </p>
+        )}
       </div>
 
       {/* Actions */}
