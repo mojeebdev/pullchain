@@ -48,6 +48,7 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
   const [activeWord,    setActiveWord]    = useState<Word | null>(null);
   const [phase,         setPhase]         = useState<'idle' | 'topic' | 'quiz' | 'result'>('idle');
   const [totalCorrect,  setTotalCorrect]  = useState(0);
+  const [pulledCount,   setPulledCount]   = useState(0); // ← explicit state, not derived
 
   const isBlockDangerous = useCallback(
     (blockId: string) => {
@@ -72,17 +73,20 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
 
   const handleQuizComplete = useCallback(
     (correct: number, total: number) => {
-      const damage      = STABILITY_DAMAGE[correct] ?? 0;
-      const dangerous   = activeBlockId ? isBlockDangerous(activeBlockId) : false;
-      const totalDamage = damage + (dangerous ? DANGEROUS_BONUS : 0);
+      const damage       = STABILITY_DAMAGE[correct] ?? 0;
+      const dangerous    = activeBlockId ? isBlockDangerous(activeBlockId) : false;
+      const totalDamage  = damage + (dangerous ? DANGEROUS_BONUS : 0);
       const newStability = Math.max(0, stability - totalDamage);
       const newLives     = correct === 0 ? lives - 1 : lives;
       const newCorrect   = totalCorrect + correct;
+      // ── Compute pulled count synchronously before any setState ──
+      const newPulledCount = pulledCount + 1;
 
       setBlocks(prev => prev.map(b => b.id === activeBlockId ? { ...b, isPulled: true } : b));
       setStability(newStability);
       setLives(newLives);
       setTotalCorrect(newCorrect);
+      setPulledCount(newPulledCount);
 
       const allGone = blocks.filter(b => !b.isPulled && b.id !== activeBlockId).length === 0;
       if (newStability <= 0 || newLives <= 0 || allGone) {
@@ -95,7 +99,7 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
       setActiveWord(null);
       setPhase('idle');
     },
-    [activeBlockId, stability, lives, totalCorrect, blocks, isBlockDangerous]
+    [activeBlockId, stability, lives, totalCorrect, pulledCount, blocks, isBlockDangerous]
   );
 
   const handleReplay = useCallback(() => {
@@ -106,12 +110,10 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
     setActiveWord(null);
     setPhase('idle');
     setTotalCorrect(0);
+    setPulledCount(0);
   }, [words]);
 
-  const pulledCount = blocks.filter(b => b.isPulled).length;
-  const remaining   = blocks.length - pulledCount;
-
-  // Victory = game ended naturally (all gone) OR still alive — AND met the min-pull threshold
+  const remaining    = blocks.length - pulledCount;
   const survivedGame = phase === 'result' && lives > 0 && stability > 0;
   const isVictory    = survivedGame && pulledCount >= minPulls;
 
@@ -264,7 +266,6 @@ function ResultScreen({
   accentColor: string;
   onReplay: () => void;
 }) {
-  // Survived but didn't pull enough blocks
   const shortfall = survivedGame && !isVictory;
   const needed    = minPulls - pulled;
 
@@ -274,7 +275,7 @@ function ResultScreen({
     : shortfall
       ? 'Not Enough Blocks'
       : 'Tower Collapsed';
-  const headingWord  = isVictory ? 'WAGMI.' : shortfall ? 'SO CLOSE.' : 'REKT.';
+  const headingWord = isVictory ? 'WAGMI.' : shortfall ? 'SO CLOSE.' : 'REKT.';
 
   return (
     <motion.div
