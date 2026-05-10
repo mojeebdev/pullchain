@@ -153,7 +153,7 @@ export default function DashboardPage() {
             },
             {
               href: '#', label: 'Elite Mode',
-              sub: 'Slang Jenga — complete easy first',
+              sub: 'Slang Jenga — complete easy first (coming thoon)',
               accent: 'var(--ink-tertiary)', icon: '◇',
             },
           ].map(({ href, label, sub, accent, icon }, i) => (
