@@ -8,21 +8,24 @@ import { mediumWords } from '@/lib/words/medium';
 import { hardWords }   from '@/lib/words/hard';
 import { buildTower, TowerBlock } from '@/components/game/types';
 import type { Word } from '@/lib/words/types';
-import JengaTower    from '@/components/game/JengaTower';
-import TopicCard     from '@/components/game/TopicCard';
-import QuizPanel     from '@/components/game/QuizPanel';
-import LivesBar      from '@/components/game/LivesBar';
-import StabilityBar  from '@/components/game/StabilityBar';
+import JengaTower   from '@/components/game/JengaTower';
+import TopicCard    from '@/components/game/TopicCard';
+import QuizPanel    from '@/components/game/QuizPanel';
+import LivesBar     from '@/components/game/LivesBar';
+import StabilityBar from '@/components/game/StabilityBar';
 
-// ── Stability damage per correct answers (0–4) ──
+
 const STABILITY_DAMAGE = [22, 14, 8, 3, 0] as const;
 const DANGEROUS_BONUS  = 5;
 
-// ── Minimum blocks pulled to earn a certificate ──
 const MIN_PULLS: Record<string, number> = {
   easy:   10,
   medium: 14,
   hard:   16,
+};
+
+const DIFF_COLOR: Record<string, string> = {
+  easy: '#9D6FFF', medium: '#FACC15', hard: '#FF3B5C',
 };
 
 function getWords(difficulty: string): Word[] {
@@ -31,17 +34,18 @@ function getWords(difficulty: string): Word[] {
   return easyWords;
 }
 
-const DIFF_COLOR: Record<string, string> = {
-  easy: '#9D6FFF', medium: '#FACC15', hard: '#FF3B5C',
-};
-
 interface GameResult {
-  survived: boolean;
-  pulledCount: number;
+  survived:     boolean;
+  pulledCount:  number;
   totalCorrect: number;
 }
 
-export default function GamePage({ params }: { params: Promise<{ difficulty: string }> }) {
+
+export default function GamePage({
+  params,
+}: {
+  params: Promise<{ difficulty: string }>;
+}) {
   const { difficulty } = use(params);
   const words       = getWords(difficulty);
   const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
@@ -55,7 +59,7 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
   const [phase,         setPhase]         = useState<'idle' | 'topic' | 'quiz' | 'result'>('idle');
   const [totalCorrect,  setTotalCorrect]  = useState(0);
   const [pulledCount,   setPulledCount]   = useState(0);
-  const [gameResult,    setGameResult]    = useState<GameResult | null>(null); // ← source of truth for result screen
+  const [gameResult,    setGameResult]    = useState<GameResult | null>(null);
 
   const isBlockDangerous = useCallback(
     (blockId: string) => {
@@ -86,17 +90,20 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
       const newStability   = Math.max(0, stability - totalDamage);
       const newLives       = correct === 0 ? lives - 1 : lives;
       const newCorrect     = totalCorrect + correct;
-      const newPulledCount = pulledCount + 1; // ← computed synchronously
+      const newPulledCount = pulledCount + 1;
 
-      setBlocks(prev => prev.map(b => b.id === activeBlockId ? { ...b, isPulled: true } : b));
+      setBlocks(prev =>
+        prev.map(b => b.id === activeBlockId ? { ...b, isPulled: true } : b)
+      );
       setStability(newStability);
       setLives(newLives);
       setTotalCorrect(newCorrect);
       setPulledCount(newPulledCount);
 
-      const allGone = blocks.filter(b => !b.isPulled && b.id !== activeBlockId).length === 0;
+      const allGone =
+        blocks.filter(b => !b.isPulled && b.id !== activeBlockId).length === 0;
+
       if (newStability <= 0 || newLives <= 0 || allGone) {
-        // ── Capture final state synchronously — no stale reads on result screen ──
         setGameResult({
           survived:     newStability > 0 && newLives > 0,
           pulledCount:  newPulledCount,
@@ -126,34 +133,45 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
     setGameResult(null);
   }, [words]);
 
-  const remaining  = blocks.length - pulledCount;
-  // Derive victory from gameResult — never from stale component state
+  const remaining    = blocks.length - pulledCount;
   const survivedGame = gameResult?.survived ?? false;
   const isVictory    = survivedGame && (gameResult?.pulledCount ?? 0) >= minPulls;
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column' }}>
+
+    <div style={{
+      minHeight: '100dvh' as string, // dvh handles mobile address bar; no need for 100vh fallback
+      background: 'var(--void-01)',
+      display: 'flex', flexDirection: 'column',
+      overflowX: 'hidden',
+    }}>
 
       {/* ── HUD ── */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(5,5,8,0.92)',
+        background: 'rgba(5,5,8,0.95)',
         backdropFilter: 'blur(16px)',
+        WebkitBackdropFilter: 'blur(16px)',
         borderBottom: '1px solid var(--void-05)',
-        padding: '0 clamp(16px,4vw,48px)',
+        padding: '0 clamp(12px,4vw,48px)',
       }}>
+        {/* Top bar */}
         <div style={{
-          height: '52px', display: 'flex',
-          alignItems: 'center', justifyContent: 'space-between', gap: '16px',
+          height: '48px',
+          display: 'flex', alignItems: 'center',
+          justifyContent: 'space-between', gap: '12px',
         }}>
+          {/* Back */}
           <Link href="/learn" style={{
             fontFamily: 'var(--font-body)', fontSize: '9px',
-            letterSpacing: '0.18em', textTransform: 'uppercase',
+            letterSpacing: '0.16em', textTransform: 'uppercase',
             color: 'var(--ink-tertiary)', textDecoration: 'none',
-            transition: 'color 0.2s', flexShrink: 0,
+            flexShrink: 0, padding: '8px 0',
+            WebkitTapHighlightColor: 'transparent',
           }}>← Back</Link>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {/* Brand + tier */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{
               fontFamily: 'var(--font-display)',
               fontSize: '15px', fontWeight: 700,
@@ -163,41 +181,66 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
             </span>
             <span style={{
               fontFamily: 'var(--font-body)', fontSize: '8px',
-              letterSpacing: '0.16em', textTransform: 'uppercase',
+              letterSpacing: '0.14em', textTransform: 'uppercase',
               color: accentColor,
               border: `1px solid ${accentColor}44`,
-              padding: '2px 8px',
+              padding: '2px 7px',
             }}>{difficulty}</span>
           </div>
 
+          {/* Lives */}
           <LivesBar lives={lives} maxLives={3} />
         </div>
 
+        {/* Stability */}
         <div style={{ paddingBottom: '10px' }}>
           <StabilityBar stability={stability} showLabel />
         </div>
       </div>
 
-      {/* ── Tower area ── */}
+      {/* ── Tower ── */}
       <div style={{
-        flex: 1, display: 'flex', flexDirection: 'column',
-        alignItems: 'center', padding: 'clamp(24px,4vh,48px) 16px 80px',
+        flex: 1,
+        display: 'flex', flexDirection: 'column', alignItems: 'center',
+        padding: 'clamp(16px,3vh,40px) 12px clamp(60px,8vh,100px)',
       }}>
+        {/* Remaining counter */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}
+          style={{
+            marginBottom: '16px',
+            display: 'flex', alignItems: 'center', gap: '8px',
+          }}
         >
           <span style={{
             fontFamily: 'var(--font-accent)',
-            fontSize: '11px', fontWeight: 900,
-            color: accentColor,
+            fontSize: '13px', fontWeight: 900, color: accentColor,
           }}>{remaining}</span>
           <span style={{
             fontFamily: 'var(--font-body)', fontSize: '9px',
             letterSpacing: '0.16em', textTransform: 'uppercase',
             color: 'var(--ink-tertiary)',
           }}>blocks remaining</span>
+
+          {/* Certificate progress pill */}
+          {pulledCount > 0 && phase !== 'result' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              style={{
+                marginLeft: '8px',
+                fontFamily: 'var(--font-body)', fontSize: '8px',
+                letterSpacing: '0.12em', textTransform: 'uppercase',
+                color: pulledCount >= minPulls ? accentColor : 'var(--ink-tertiary)',
+                border: `1px solid ${pulledCount >= minPulls ? accentColor + '44' : 'var(--void-05)'}`,
+                padding: '2px 8px',
+                transition: 'all 0.3s',
+              }}
+            >
+              {Math.min(pulledCount, minPulls)}/{minPulls} cert
+            </motion.div>
+          )}
         </motion.div>
 
         <JengaTower
@@ -216,23 +259,41 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.18 }}
             style={{
               position: 'fixed', inset: 0, zIndex: 60,
-              display: 'flex', alignItems: 'flex-end',
+              display: 'flex',
+              alignItems: 'flex-end',
               justifyContent: 'center',
-              padding: 'clamp(16px,3vw,32px)',
-              background: 'rgba(2,2,5,0.75)',
+              background: 'rgba(2,2,5,0.78)',
               backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              padding: '0',
             }}
           >
-            <div style={{ width: '100%', maxWidth: '480px', paddingBottom: '8px' }}>
+            {/* Bottom sheet */}
+            <div style={{
+              width: '100%', maxWidth: '520px',
+              maxHeight: '92dvh',
+              overflowY: 'auto',
+              padding: 'clamp(12px,3vw,24px)',
+              paddingBottom: 'calc(clamp(12px,3vw,24px) + env(safe-area-inset-bottom, 0px))',
+            }}>
               <AnimatePresence mode="wait">
                 {phase === 'topic' && activeWord && (
-                  <TopicCard key="topic" word={activeWord} onContinue={() => setPhase('quiz')} />
+                  <TopicCard
+                    key="topic"
+                    word={activeWord}
+                    onContinue={() => setPhase('quiz')}
+                  />
                 )}
                 {phase === 'quiz' && activeWord && (
-                  <QuizPanel key="quiz" word={activeWord} allWords={words} onComplete={handleQuizComplete} />
+                  <QuizPanel
+                    key="quiz"
+                    word={activeWord}
+                    allWords={words}
+                    onComplete={handleQuizComplete}
+                  />
                 )}
                 {phase === 'result' && gameResult && (
                   <ResultScreen
@@ -257,30 +318,34 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
   );
 }
 
-// ── Result Screen ──────────────────────────────────────────────────────────────
+// ── Result Screen ─────────────────────────────────────
 function ResultScreen({
-  isVictory, survivedGame, score, pulled, total, minPulls, difficulty, accentColor, onReplay,
+  isVictory,
+  survivedGame,
+  score,
+  pulled,
+  total,
+  minPulls,
+  difficulty,
+  accentColor,
+  onReplay,
 }: {
-  isVictory: boolean;
+  isVictory:    boolean;
   survivedGame: boolean;
-  score: number;
-  pulled: number;
-  total: number;
-  minPulls: number;
-  difficulty: string;
-  accentColor: string;
-  onReplay: () => void;
+  score:        number;
+  pulled:       number;
+  total:        number;
+  minPulls:     number;
+  difficulty:   string;
+  accentColor:  string;
+  onReplay:     () => void;
 }) {
-  const shortfall = survivedGame && !isVictory;
-  const needed    = minPulls - pulled;
-
-  const headingColor = isVictory ? accentColor : 'var(--red)';
-  const headingLabel = isVictory
-    ? 'Tower Survived'
-    : shortfall
-      ? 'Not Enough Blocks'
-      : 'Tower Collapsed';
-  const headingWord = isVictory ? 'WAGMI.' : shortfall ? 'SO CLOSE.' : 'REKT.';
+  const shortfall    = survivedGame && !isVictory;
+  const needed       = minPulls - pulled;
+  const headingColor = isVictory ? accentColor : shortfall ? '#FACC15' : 'var(--red)';
+  const headingLabel = isVictory ? 'Tower Survived' : shortfall ? 'Not Enough Blocks' : 'Tower Collapsed';
+  const headingWord  = isVictory ? 'WAGMI.' : shortfall ? 'SO CLOSE.' : 'REKT.';
+  const certPct      = Math.min((pulled / minPulls) * 100, 100);
 
   return (
     <motion.div
@@ -290,18 +355,18 @@ function ResultScreen({
       style={{
         background: 'var(--void-02)',
         border: `1px solid ${headingColor}33`,
-        padding: '32px 28px',
+        padding: 'clamp(20px,4vw,32px) clamp(16px,4vw,28px)',
         boxShadow: `0 0 48px ${headingColor}18`,
       }}
     >
       {/* Header */}
-      <div style={{ marginBottom: '24px', textAlign: 'center' }}>
+      <div style={{ marginBottom: '20px', textAlign: 'center' }}>
         <div style={{
           fontFamily: 'var(--font-body)', fontSize: '9px',
           letterSpacing: '0.2em', textTransform: 'uppercase',
-          color: headingColor,
-          marginBottom: '12px',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
+          color: headingColor, marginBottom: '10px',
+          display: 'flex', alignItems: 'center',
+          justifyContent: 'center', gap: '10px',
         }}>
           <span style={{ width: '20px', height: '1px', background: 'currentColor', display: 'block' }} />
           {headingLabel}
@@ -309,79 +374,92 @@ function ResultScreen({
         </div>
         <div style={{
           fontFamily: 'var(--font-display)',
-          fontSize: 'clamp(40px,8vw,72px)',
+          fontSize: 'clamp(36px,8vw,72px)',
           fontWeight: 700, letterSpacing: '-0.04em',
-          color: headingColor,
-          lineHeight: 1,
+          color: headingColor, lineHeight: 1,
         }}>
           {headingWord}
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Stats grid */}
       <div style={{
         display: 'grid', gridTemplateColumns: '1fr 1fr',
-        gap: '3px', marginBottom: '20px',
-        background: 'var(--void-05)',
-        border: '1px solid var(--void-05)',
+        gap: '3px', marginBottom: '16px',
+        background: 'var(--void-05)', border: '1px solid var(--void-05)',
       }}>
         {[
           { label: 'Correct', value: String(score) },
           { label: 'Pulled',  value: `${pulled}/${total}` },
         ].map(({ label, value }) => (
-          <div key={label} style={{ background: 'var(--void-03)', padding: '16px 20px' }}>
+          <div key={label} style={{ background: 'var(--void-03)', padding: '14px 18px' }}>
             <div style={{
               fontFamily: 'var(--font-body)', fontSize: '9px',
-              letterSpacing: '0.16em', textTransform: 'uppercase',
+              letterSpacing: '0.14em', textTransform: 'uppercase',
               color: 'var(--ink-tertiary)', marginBottom: '6px',
             }}>{label}</div>
             <div style={{
               fontFamily: 'var(--font-accent)',
-              fontSize: '28px', fontWeight: 900,
-              letterSpacing: '-0.03em', color: accentColor,
-              lineHeight: 1,
+              fontSize: 'clamp(22px,5vw,28px)', fontWeight: 900,
+              letterSpacing: '-0.03em', color: accentColor, lineHeight: 1,
             }}>{value}</div>
           </div>
         ))}
       </div>
 
-      {/* Certificate progress bar */}
+      {/* Certificate threshold bar */}
       <div style={{ marginBottom: '20px' }}>
         <div style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-          marginBottom: '6px',
+          display: 'flex', justifyContent: 'space-between',
+          alignItems: 'baseline', marginBottom: '6px',
         }}>
           <span style={{
             fontFamily: 'var(--font-body)', fontSize: '9px',
-            letterSpacing: '0.14em', textTransform: 'uppercase',
+            letterSpacing: '0.12em', textTransform: 'uppercase',
             color: 'var(--ink-tertiary)',
           }}>Certificate threshold</span>
           <span style={{
-            fontFamily: 'var(--font-accent)', fontSize: '11px', fontWeight: 900,
+            fontFamily: 'var(--font-accent)', fontSize: '11px',
+            fontWeight: 900,
             color: isVictory ? accentColor : 'var(--ink-tertiary)',
-          }}>{Math.min(pulled, minPulls)}/{minPulls}</span>
+          }}>
+            {Math.min(pulled, minPulls)}/{minPulls}
+          </span>
         </div>
         <div style={{
-          height: '4px', background: 'var(--void-05)', position: 'relative', overflow: 'hidden',
+          height: '4px', background: 'var(--void-05)',
+          position: 'relative', overflow: 'hidden',
         }}>
           <motion.div
             initial={{ width: 0 }}
-            animate={{ width: `${Math.min((pulled / minPulls) * 100, 100)}%` }}
-            transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
+            animate={{ width: `${certPct}%` }}
+            transition={{ duration: 0.7, ease: 'easeOut', delay: 0.2 }}
             style={{
-              position: 'absolute', inset: '0 auto 0 0',
-              background: isVictory ? accentColor : shortfall ? '#FACC1588' : 'var(--red)',
+              position: 'absolute', inset: '0 auto 0 0', height: '100%',
+              background: isVictory
+                ? accentColor
+                : shortfall
+                  ? 'rgba(250,204,21,0.6)'
+                  : 'var(--red)',
             }}
           />
         </div>
         {shortfall && (
           <p style={{
             fontFamily: 'var(--font-body)', fontSize: '9px',
-            letterSpacing: '0.12em',
-            color: 'var(--ink-tertiary)',
+            letterSpacing: '0.1em', color: 'var(--ink-tertiary)',
             marginTop: '6px', textAlign: 'center',
           }}>
-            Pull {needed} more block{needed !== 1 ? 's' : ''} to unlock the certificate.
+            Pull {needed} more block{needed !== 1 ? 's' : ''} to unlock the certificate
+          </p>
+        )}
+        {isVictory && (
+          <p style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.1em', color: accentColor,
+            marginTop: '6px', textAlign: 'center',
+          }}>
+            ✓ Certificate unlocked — mint it on Base
           </p>
         )}
       </div>
@@ -390,36 +468,46 @@ function ResultScreen({
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {isVictory && (
           <Link
-            href={`/certificate?difficulty=${difficulty}`}
+            href={`/certificate/mint?difficulty=${difficulty}&score=${score}&blocks=${pulled}&total=${total}`}
             style={{
-              display: 'block', width: '100%', padding: '14px',
+              display: 'block', width: '100%',
+              padding: 'clamp(13px,3vw,16px)',
               background: accentColor, color: '#050508',
-              fontFamily: 'var(--font-display)', fontSize: '14px',
+              fontFamily: 'var(--font-display)', fontSize: 'clamp(13px,3.5vw,15px)',
               fontWeight: 600, letterSpacing: '-0.01em',
               textAlign: 'center', textDecoration: 'none',
-              transition: 'opacity 0.2s',
+              WebkitTapHighlightColor: 'transparent',
             }}
           >
-            Mint Certificate →
+            Mint Certificate on Base →
           </Link>
         )}
-        <button onClick={onReplay} style={{
-          width: '100%', padding: '14px',
-          background: 'transparent', color: 'var(--ink-secondary)',
-          fontFamily: 'var(--font-display)', fontSize: '13px',
-          fontWeight: 600, letterSpacing: '-0.01em',
-          border: '1px solid var(--void-05)', cursor: 'pointer',
-          transition: 'border-color 0.2s',
-        }}>
+
+        <button
+          onClick={onReplay}
+          style={{
+            width: '100%', padding: 'clamp(13px,3vw,15px)',
+            background: 'transparent', color: 'var(--ink-secondary)',
+            fontFamily: 'var(--font-display)', fontSize: 'clamp(12px,3vw,14px)',
+            fontWeight: 600, letterSpacing: '-0.01em',
+            border: '1px solid var(--void-05)', cursor: 'pointer',
+            WebkitTapHighlightColor: 'transparent',
+          }}
+        >
           Play Again
         </button>
-        <Link href="/learn" style={{
-          display: 'block', textAlign: 'center',
-          fontFamily: 'var(--font-body)', fontSize: '9px',
-          letterSpacing: '0.14em', textTransform: 'uppercase',
-          color: 'var(--ink-tertiary)', textDecoration: 'none',
-          paddingTop: '8px',
-        }}>
+
+        <Link
+          href="/learn"
+          style={{
+            display: 'block', textAlign: 'center',
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.14em', textTransform: 'uppercase',
+            color: 'var(--ink-tertiary)', textDecoration: 'none',
+            paddingTop: '8px',
+            WebkitTapHighlightColor: 'transparent',
+          }}
+        >
           ← Change Difficulty
         </Link>
       </div>
