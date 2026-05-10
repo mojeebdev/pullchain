@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { syncUserWithDatabase } from '@/lib/auth';
+import { db } from '@/lib/db';
 
 export async function POST(request: NextRequest) {
   try {
-    const { privyId, wallet, email } = await request.json();
+    const { privyId, wallet, email, username } = await request.json();
 
     if (!privyId) {
       return NextResponse.json(
@@ -17,6 +18,13 @@ export async function POST(request: NextRequest) {
       wallet,
       email,
     });
+
+    if (username && user) {
+      await db.user.update({
+        where: { id: user.id },
+        data: { username },
+      });
+    }
 
     return NextResponse.json({ user }, { status: 200 });
   } catch (error) {

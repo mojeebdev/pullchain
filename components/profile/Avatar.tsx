@@ -35,7 +35,7 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase();
 }
 
-// Deterministic background from name so the same person always gets the same colour
+
 function getGradient(name: string): string {
   const gradients = [
     'from-purple-600 to-purple-900',

@@ -14,7 +14,7 @@ import QuizPanel    from '@/components/game/QuizPanel';
 import LivesBar     from '@/components/game/LivesBar';
 import StabilityBar from '@/components/game/StabilityBar';
 
-
+// ── Config ────────────────────────────────────────────
 const STABILITY_DAMAGE = [22, 14, 8, 3, 0] as const;
 const DANGEROUS_BONUS  = 5;
 
@@ -40,7 +40,7 @@ interface GameResult {
   totalCorrect: number;
 }
 
-
+// ── Page ──────────────────────────────────────────────
 export default function GamePage({
   params,
 }: {
@@ -133,14 +133,14 @@ export default function GamePage({
     setGameResult(null);
   }, [words]);
 
-  const remaining    = blocks.length - pulledCount;
-  const survivedGame = gameResult?.survived ?? false;
-  const isVictory    = survivedGame && (gameResult?.pulledCount ?? 0) >= minPulls;
+  const remaining     = blocks.length - pulledCount;
+  const survivedGame  = gameResult?.survived ?? false;
+  const isVictory     = survivedGame && (gameResult?.pulledCount ?? 0) >= minPulls;
+  const certUnlocked  = pulledCount >= minPulls && phase !== 'result';
 
   return (
-
     <div style={{
-      minHeight: '100dvh' as string, // dvh handles mobile address bar; no need for 100vh fallback
+      minHeight: '100dvh',
       background: 'var(--void-01)',
       display: 'flex', flexDirection: 'column',
       overflowX: 'hidden',
@@ -188,7 +188,7 @@ export default function GamePage({
             }}>{difficulty}</span>
           </div>
 
-          {/* Lives */}
+          {/* Lives — compact on mobile */}
           <LivesBar lives={lives} maxLives={3} />
         </div>
 
@@ -263,7 +263,7 @@ export default function GamePage({
             style={{
               position: 'fixed', inset: 0, zIndex: 60,
               display: 'flex',
-              alignItems: 'flex-end',
+              alignItems: 'flex-end', // bottom sheet on mobile
               justifyContent: 'center',
               background: 'rgba(2,2,5,0.78)',
               backdropFilter: 'blur(12px)',
@@ -311,6 +311,73 @@ export default function GamePage({
                 )}
               </AnimatePresence>
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Floating cert banner — appears mid-game when threshold hit ── */}
+      <AnimatePresence>
+        {certUnlocked && (
+          <motion.div
+            key="cert-banner"
+            initial={{ opacity: 0, y: 80 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 80 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 200 }}
+            style={{
+              position: 'fixed',
+              bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              zIndex: 55,
+              width: 'calc(100% - 32px)',
+              maxWidth: '480px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              padding: '14px 18px',
+              background: accentColor,
+              boxShadow: `0 8px 32px ${accentColor}44`,
+            }}
+          >
+            {/* Left */}
+            <div>
+              <div style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: '13px', fontWeight: 700,
+                letterSpacing: '-0.01em',
+                color: '#050508', marginBottom: '2px',
+              }}>
+                🏆 Certificate Unlocked
+              </div>
+              <div style={{
+                fontFamily: 'var(--font-body)', fontSize: '9px',
+                letterSpacing: '0.1em', textTransform: 'uppercase',
+                color: 'rgba(5,5,8,0.6)',
+              }}>
+                {pulledCount} blocks pulled · Keep playing or claim now
+              </div>
+            </div>
+
+            {/* CTA */}
+            <Link
+              href={`/certificate/mint?difficulty=${difficulty}&score=${totalCorrect}&blocks=${pulledCount}&total=${blocks.length}`}
+              style={{
+                flexShrink: 0,
+                fontFamily: 'var(--font-display)',
+                fontSize: '12px', fontWeight: 700,
+                letterSpacing: '-0.01em',
+                color: accentColor,
+                background: '#050508',
+                padding: '9px 16px',
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+                WebkitTapHighlightColor: 'transparent',
+              }}
+            >
+              Mint Now →
+            </Link>
           </motion.div>
         )}
       </AnimatePresence>
