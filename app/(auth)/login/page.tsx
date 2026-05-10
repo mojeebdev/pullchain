@@ -6,7 +6,7 @@ import { motion } from 'framer-motion';
 
 const FEATURES = [
   { icon: '⬡', label: 'Pull blocks', sub: 'Jenga-powered learning' },
-  { icon: '◈', label: 'Pass quizzes', sub: '5 questions per block' },
+  { icon: '◈', label: 'Pass quizzes', sub: '4 questions per block' },
   { icon: '◆', label: 'Mint certs', sub: 'Soulbound NFT on Base' },
 ];
 
