@@ -47,11 +47,13 @@ export async function GET(request: NextRequest) {
       take: limit,
     });
 
-    // Explicit typing to satisfy TypeScript
-    const leaderboard: LeaderboardEntryWithUser[] = rawLeaderboard.map((entry, index) => ({
-      ...entry,
-      rank: index + 1,
-    }));
+    // Fixed: Explicit type on the map parameter
+    const leaderboard: LeaderboardEntryWithUser[] = rawLeaderboard.map(
+      (entry: any, index: number) => ({
+        ...entry,
+        rank: index + 1,
+      })
+    );
 
     return NextResponse.json({ leaderboard }, { status: 200 });
   } catch (error: any) {
