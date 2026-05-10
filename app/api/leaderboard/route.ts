@@ -5,6 +5,7 @@ interface LeaderboardEntryWithUser {
   id: string;
   score: number;
   time_taken: number | null;
+  rank: number;
   user: {
     id: string;
     username: string;
@@ -46,6 +47,7 @@ export async function GET(request: NextRequest) {
       take: limit,
     });
 
+    
     const withRank: LeaderboardEntryWithUser[] = leaderboard.map((entry, index) => ({
       ...entry,
       rank: index + 1,
