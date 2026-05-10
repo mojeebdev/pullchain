@@ -35,9 +35,15 @@ const DIFF_COLOR: Record<string, string> = {
   easy: '#9D6FFF', medium: '#FACC15', hard: '#FF3B5C',
 };
 
+interface GameResult {
+  survived: boolean;
+  pulledCount: number;
+  totalCorrect: number;
+}
+
 export default function GamePage({ params }: { params: Promise<{ difficulty: string }> }) {
   const { difficulty } = use(params);
-  const words = getWords(difficulty);
+  const words       = getWords(difficulty);
   const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
   const minPulls    = MIN_PULLS[difficulty] ?? 10;
 
@@ -48,7 +54,8 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
   const [activeWord,    setActiveWord]    = useState<Word | null>(null);
   const [phase,         setPhase]         = useState<'idle' | 'topic' | 'quiz' | 'result'>('idle');
   const [totalCorrect,  setTotalCorrect]  = useState(0);
-  const [pulledCount,   setPulledCount]   = useState(0); // ← explicit state, not derived
+  const [pulledCount,   setPulledCount]   = useState(0);
+  const [gameResult,    setGameResult]    = useState<GameResult | null>(null); // ← source of truth for result screen
 
   const isBlockDangerous = useCallback(
     (blockId: string) => {
@@ -73,14 +80,13 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
 
   const handleQuizComplete = useCallback(
     (correct: number, total: number) => {
-      const damage       = STABILITY_DAMAGE[correct] ?? 0;
-      const dangerous    = activeBlockId ? isBlockDangerous(activeBlockId) : false;
-      const totalDamage  = damage + (dangerous ? DANGEROUS_BONUS : 0);
-      const newStability = Math.max(0, stability - totalDamage);
-      const newLives     = correct === 0 ? lives - 1 : lives;
-      const newCorrect   = totalCorrect + correct;
-      // ── Compute pulled count synchronously before any setState ──
-      const newPulledCount = pulledCount + 1;
+      const damage         = STABILITY_DAMAGE[correct] ?? 0;
+      const dangerous      = activeBlockId ? isBlockDangerous(activeBlockId) : false;
+      const totalDamage    = damage + (dangerous ? DANGEROUS_BONUS : 0);
+      const newStability   = Math.max(0, stability - totalDamage);
+      const newLives       = correct === 0 ? lives - 1 : lives;
+      const newCorrect     = totalCorrect + correct;
+      const newPulledCount = pulledCount + 1; // ← computed synchronously
 
       setBlocks(prev => prev.map(b => b.id === activeBlockId ? { ...b, isPulled: true } : b));
       setStability(newStability);
@@ -90,6 +96,12 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
 
       const allGone = blocks.filter(b => !b.isPulled && b.id !== activeBlockId).length === 0;
       if (newStability <= 0 || newLives <= 0 || allGone) {
+        // ── Capture final state synchronously — no stale reads on result screen ──
+        setGameResult({
+          survived:     newStability > 0 && newLives > 0,
+          pulledCount:  newPulledCount,
+          totalCorrect: newCorrect,
+        });
         setPhase('result');
         setActiveBlockId(null);
         return;
@@ -111,11 +123,13 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
     setPhase('idle');
     setTotalCorrect(0);
     setPulledCount(0);
+    setGameResult(null);
   }, [words]);
 
-  const remaining    = blocks.length - pulledCount;
-  const survivedGame = phase === 'result' && lives > 0 && stability > 0;
-  const isVictory    = survivedGame && pulledCount >= minPulls;
+  const remaining  = blocks.length - pulledCount;
+  // Derive victory from gameResult — never from stale component state
+  const survivedGame = gameResult?.survived ?? false;
+  const isVictory    = survivedGame && (gameResult?.pulledCount ?? 0) >= minPulls;
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column' }}>
@@ -128,12 +142,10 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
         borderBottom: '1px solid var(--void-05)',
         padding: '0 clamp(16px,4vw,48px)',
       }}>
-        {/* Top row */}
         <div style={{
           height: '52px', display: 'flex',
           alignItems: 'center', justifyContent: 'space-between', gap: '16px',
         }}>
-          {/* Back */}
           <Link href="/learn" style={{
             fontFamily: 'var(--font-body)', fontSize: '9px',
             letterSpacing: '0.18em', textTransform: 'uppercase',
@@ -141,7 +153,6 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
             transition: 'color 0.2s', flexShrink: 0,
           }}>← Back</Link>
 
-          {/* Center — brand + tier */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{
               fontFamily: 'var(--font-display)',
@@ -159,11 +170,9 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
             }}>{difficulty}</span>
           </div>
 
-          {/* Lives */}
           <LivesBar lives={lives} maxLives={3} />
         </div>
 
-        {/* Stability */}
         <div style={{ paddingBottom: '10px' }}>
           <StabilityBar stability={stability} showLabel />
         </div>
@@ -174,14 +183,10 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
         flex: 1, display: 'flex', flexDirection: 'column',
         alignItems: 'center', padding: 'clamp(24px,4vh,48px) 16px 80px',
       }}>
-        {/* Remaining count */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          style={{
-            marginBottom: '24px',
-            display: 'flex', alignItems: 'center', gap: '8px',
-          }}
+          style={{ marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}
         >
           <span style={{
             fontFamily: 'var(--font-accent)',
@@ -229,13 +234,13 @@ export default function GamePage({ params }: { params: Promise<{ difficulty: str
                 {phase === 'quiz' && activeWord && (
                   <QuizPanel key="quiz" word={activeWord} allWords={words} onComplete={handleQuizComplete} />
                 )}
-                {phase === 'result' && (
+                {phase === 'result' && gameResult && (
                   <ResultScreen
                     key="result"
                     isVictory={isVictory}
                     survivedGame={survivedGame}
-                    score={totalCorrect}
-                    pulled={pulledCount}
+                    score={gameResult.totalCorrect}
+                    pulled={gameResult.pulledCount}
                     total={blocks.length}
                     minPulls={minPulls}
                     difficulty={difficulty}
@@ -340,7 +345,7 @@ function ResultScreen({
         ))}
       </div>
 
-      {/* Certificate progress bar — always visible */}
+      {/* Certificate progress bar */}
       <div style={{ marginBottom: '20px' }}>
         <div style={{
           display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
