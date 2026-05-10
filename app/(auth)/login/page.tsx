@@ -205,7 +205,7 @@ export default function LoginPage() {
             color: 'var(--ink-tertiary)', textAlign: 'center',
             lineHeight: 1.8, letterSpacing: '0.04em',
           }}>
-            Powered by Privy · Base Mainnet
+            Powered by Privy · Base Mainnet · Non-custodial 
           </p>
 
           {/* Divider */}

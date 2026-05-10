@@ -7,7 +7,7 @@ import { easyWords }   from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
 import { hardWords }   from '@/lib/words/hard';
 import { generateQuestions, MCQ } from '@/lib/quiz/generator';
-import type { Word } from '@/lib/words/type';
+import type { Word } from '@/lib/words/types';
 
 // ── TYPES ──────────────────────────────────────────────
 type Difficulty = 'easy' | 'medium' | 'hard';

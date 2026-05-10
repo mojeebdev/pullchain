@@ -3,67 +3,57 @@
 import { useState, useCallback, use } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
-import { easyWords } from '@/lib/words/easy';
-import type { Word } from '@/lib/words/easy';
+import { easyWords }   from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
-import { hardWords } from '@/lib/words/hard';
-import { buildTower } from '@/components/game/types';
-import { TowerBlock } from '@/components/game/types';
-import JengaTower from '@/components/game/JengaTower';
-import TopicCard from '@/components/game/TopicCard';
-import QuizPanel from '@/components/game/QuizPanel';
-import LivesBar from '@/components/game/LivesBar';
-import StabilityBar from '@/components/game/StabilityBar';
+import { hardWords }   from '@/lib/words/hard';
+import { buildTower, TowerBlock } from '@/components/game/types';
+import type { Word } from '@/lib/words/types';
+import JengaTower    from '@/components/game/JengaTower';
+import TopicCard     from '@/components/game/TopicCard';
+import QuizPanel     from '@/components/game/QuizPanel';
+import LivesBar      from '@/components/game/LivesBar';
+import StabilityBar  from '@/components/game/StabilityBar';
 
-// ─── Stability damage table by correct answer count ─────────────────────────
-// Index = number of correct answers (0–4). Higher correct = less damage.
+// ── Stability damage per correct answers (0–4) ──
 const STABILITY_DAMAGE = [22, 14, 8, 3, 0] as const;
+const DANGEROUS_BONUS  = 5;
 
-// Extra damage for pulling the last block in a row (structurally dangerous)
-const DANGEROUS_BONUS = 5;
-
-// ─── Word list by difficulty ─────────────────────────────────────────────────
 function getWords(difficulty: string): Word[] {
   if (difficulty === 'medium') return mediumWords as unknown as Word[];
   if (difficulty === 'hard')   return hardWords   as unknown as Word[];
   return easyWords;
 }
 
-// ─── Page ────────────────────────────────────────────────────────────────────
+const DIFF_COLOR: Record<string, string> = {
+  easy: '#9D6FFF', medium: '#FACC15', hard: '#FF3B5C',
+};
 
-interface Props {
-  params: Promise<{ difficulty: string }>;
-}
-
-export default function GamePage({ params }: Props) {
+export default function GamePage({ params }: { params: Promise<{ difficulty: string }> }) {
   const { difficulty } = use(params);
   const words = getWords(difficulty);
+  const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
 
-  // ── Game state ──
-  const [blocks, setBlocks]           = useState<TowerBlock[]>(() => buildTower(words));
-  const [stability, setStability]     = useState(100);
-  const [lives, setLives]             = useState(3);
+  const [blocks,        setBlocks]        = useState<TowerBlock[]>(() => buildTower(words));
+  const [stability,     setStability]     = useState(100);
+  const [lives,         setLives]         = useState(3);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
-  const [activeWord, setActiveWord]   = useState<Word | null>(null);
-  const [phase, setPhase]             = useState<'idle' | 'topic' | 'quiz' | 'result'>('idle');
-  const [totalCorrect, setTotalCorrect] = useState(0);
+  const [activeWord,    setActiveWord]    = useState<Word | null>(null);
+  const [phase,         setPhase]         = useState<'idle' | 'topic' | 'quiz' | 'result'>('idle');
+  const [totalCorrect,  setTotalCorrect]  = useState(0);
 
-  // ── Helpers ──
   const isBlockDangerous = useCallback(
     (blockId: string) => {
-      const block = blocks.find((b) => b.id === blockId);
+      const block = blocks.find(b => b.id === blockId);
       if (!block) return false;
-      return blocks.filter((b) => b.row === block.row && !b.isPulled).length === 1;
+      return blocks.filter(b => b.row === block.row && !b.isPulled).length === 1;
     },
     [blocks]
   );
 
-  // ── Block selected: animate out, then show topic card ──
   const handleBlockSelect = useCallback(
     (block: TowerBlock) => {
       if (phase !== 'idle') return;
       setActiveBlockId(block.id);
-      // Wait for slide-out animation (~420 ms) then reveal card
       setTimeout(() => {
         setActiveWord(block.word);
         setPhase('topic');
@@ -72,34 +62,27 @@ export default function GamePage({ params }: Props) {
     [phase]
   );
 
-  // ── Quiz finished ──
   const handleQuizComplete = useCallback(
     (correct: number, total: number) => {
       const damage      = STABILITY_DAMAGE[correct] ?? 0;
       const dangerous   = activeBlockId ? isBlockDangerous(activeBlockId) : false;
       const totalDamage = damage + (dangerous ? DANGEROUS_BONUS : 0);
-
       const newStability = Math.max(0, stability - totalDamage);
       const newLives     = correct === 0 ? lives - 1 : lives;
       const newCorrect   = totalCorrect + correct;
 
-      // Commit pulled block
-      setBlocks((prev) =>
-        prev.map((b) => (b.id === activeBlockId ? { ...b, isPulled: true } : b))
-      );
+      setBlocks(prev => prev.map(b => b.id === activeBlockId ? { ...b, isPulled: true } : b));
       setStability(newStability);
       setLives(newLives);
       setTotalCorrect(newCorrect);
 
-      // Check end conditions — exclude active block since it's about to be marked pulled
-      const allGone = blocks.filter((b) => !b.isPulled && b.id !== activeBlockId).length === 0;
+      const allGone = blocks.filter(b => !b.isPulled && b.id !== activeBlockId).length === 0;
       if (newStability <= 0 || newLives <= 0 || allGone) {
         setPhase('result');
         setActiveBlockId(null);
         return;
       }
 
-      // Next turn
       setActiveBlockId(null);
       setActiveWord(null);
       setPhase('idle');
@@ -107,7 +90,6 @@ export default function GamePage({ params }: Props) {
     [activeBlockId, stability, lives, totalCorrect, blocks, isBlockDangerous]
   );
 
-  // ── Replay ──
   const handleReplay = useCallback(() => {
     setBlocks(buildTower(words));
     setStability(100);
@@ -118,39 +100,86 @@ export default function GamePage({ params }: Props) {
     setTotalCorrect(0);
   }, [words]);
 
-  // ── Derived ──
-  const pulledCount  = blocks.filter((b) => b.isPulled).length;
-  const isVictory    = phase === 'result' && lives > 0 && stability > 0;
+  const pulledCount = blocks.filter(b => b.isPulled).length;
+  const remaining   = blocks.length - pulledCount;
+  const isVictory   = phase === 'result' && lives > 0 && stability > 0;
 
   return (
-    <main className="min-h-screen bg-[#050508] flex flex-col">
+    <div style={{ minHeight: '100vh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column' }}>
 
       {/* ── HUD ── */}
-      <div className="sticky top-0 z-10 bg-[#050508]/92 backdrop-blur-md border-b border-white/[0.05] px-4 py-3 space-y-2.5">
-        <div className="flex items-center justify-between gap-4">
-          <Link
-            href="/learn"
-            className="text-[11px] font-mono text-white/25 hover:text-white/55 transition-colors uppercase tracking-widest shrink-0"
-          >
-            ← Back
-          </Link>
-          <span className="text-[11px] font-mono text-white/20 uppercase tracking-widest capitalize">
-            {difficulty}
-          </span>
+      <div style={{
+        position: 'sticky', top: 0, zIndex: 50,
+        background: 'rgba(5,5,8,0.92)',
+        backdropFilter: 'blur(16px)',
+        borderBottom: '1px solid var(--void-05)',
+        padding: '0 clamp(16px,4vw,48px)',
+      }}>
+        {/* Top row */}
+        <div style={{
+          height: '52px', display: 'flex',
+          alignItems: 'center', justifyContent: 'space-between', gap: '16px',
+        }}>
+          {/* Back */}
+          <Link href="/learn" style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.18em', textTransform: 'uppercase',
+            color: 'var(--ink-tertiary)', textDecoration: 'none',
+            transition: 'color 0.2s', flexShrink: 0,
+          }}>← Back</Link>
+
+          {/* Center — brand + tier */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: '15px', fontWeight: 700,
+              letterSpacing: '-0.03em', color: 'var(--ink-primary)',
+            }}>
+              Pull<span style={{ color: '#9D6FFF' }}>Chain</span>
+            </span>
+            <span style={{
+              fontFamily: 'var(--font-body)', fontSize: '8px',
+              letterSpacing: '0.16em', textTransform: 'uppercase',
+              color: accentColor,
+              border: `1px solid ${accentColor}44`,
+              padding: '2px 8px',
+            }}>{difficulty}</span>
+          </div>
+
+          {/* Lives */}
           <LivesBar lives={lives} maxLives={3} />
         </div>
-        <StabilityBar stability={stability} showLabel />
+
+        {/* Stability */}
+        <div style={{ paddingBottom: '10px' }}>
+          <StabilityBar stability={stability} showLabel />
+        </div>
       </div>
 
-      {/* ── Tower ── */}
-      <div className="flex-1 flex flex-col items-center justify-start px-4 pt-8 pb-28">
-        {/* Block count badge */}
+      {/* ── Tower area ── */}
+      <div style={{
+        flex: 1, display: 'flex', flexDirection: 'column',
+        alignItems: 'center', padding: 'clamp(24px,4vh,48px) 16px 80px',
+      }}>
+        {/* Remaining count */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="mb-6 text-[11px] font-mono text-white/20 uppercase tracking-widest"
+          style={{
+            marginBottom: '24px',
+            display: 'flex', alignItems: 'center', gap: '8px',
+          }}
         >
-          {blocks.length - pulledCount} blocks remaining
+          <span style={{
+            fontFamily: 'var(--font-accent)',
+            fontSize: '11px', fontWeight: 900,
+            color: accentColor,
+          }}>{remaining}</span>
+          <span style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.16em', textTransform: 'uppercase',
+            color: 'var(--ink-tertiary)',
+          }}>blocks remaining</span>
         </motion.div>
 
         <JengaTower
@@ -170,119 +199,151 @@ export default function GamePage({ params }: Props) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-20 flex items-end sm:items-center justify-center px-4 pb-6 sm:pb-0 bg-black/65 backdrop-blur-sm"
+            style={{
+              position: 'fixed', inset: 0, zIndex: 60,
+              display: 'flex', alignItems: 'flex-end',
+              justifyContent: 'center',
+              padding: 'clamp(16px,3vw,32px)',
+              background: 'rgba(2,2,5,0.75)',
+              backdropFilter: 'blur(12px)',
+            }}
           >
-            <AnimatePresence mode="wait">
-
-              {phase === 'topic' && activeWord && (
-                <TopicCard
-                  key="topic"
-                  word={activeWord}
-                  onContinue={() => setPhase('quiz')}
-                />
-              )}
-
-              {phase === 'quiz' && activeWord && (
-                <QuizPanel
-                  key="quiz"
-                  word={activeWord}
-                  allWords={words}
-                  onComplete={handleQuizComplete}
-                />
-              )}
-
-              {phase === 'result' && (
-                <ResultScreen
-                  key="result"
-                  isVictory={isVictory}
-                  score={totalCorrect}
-                  pulled={pulledCount}
-                  total={blocks.length}
-                  difficulty={difficulty}
-                  onReplay={handleReplay}
-                />
-              )}
-
-            </AnimatePresence>
+            <div style={{ width: '100%', maxWidth: '480px', paddingBottom: '8px' }}>
+              <AnimatePresence mode="wait">
+                {phase === 'topic' && activeWord && (
+                  <TopicCard key="topic" word={activeWord} onContinue={() => setPhase('quiz')} />
+                )}
+                {phase === 'quiz' && activeWord && (
+                  <QuizPanel key="quiz" word={activeWord} allWords={words} onComplete={handleQuizComplete} />
+                )}
+                {phase === 'result' && (
+                  <ResultScreen
+                    key="result"
+                    isVictory={isVictory}
+                    score={totalCorrect}
+                    pulled={pulledCount}
+                    total={blocks.length}
+                    difficulty={difficulty}
+                    accentColor={accentColor}
+                    onReplay={handleReplay}
+                  />
+                )}
+              </AnimatePresence>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
-
-    </main>
+    </div>
   );
 }
 
-// ─── Result screen ────────────────────────────────────────────────────────────
-
+// ── Result Screen ──────────────────────────────────────────────────────────────
 function ResultScreen({
-  isVictory,
-  score,
-  pulled,
-  total,
-  difficulty,
-  onReplay,
+  isVictory, score, pulled, total, difficulty, accentColor, onReplay,
 }: {
-  isVictory: boolean;
-  score: number;
-  pulled: number;
-  total: number;
-  difficulty: string;
-  onReplay: () => void;
+  isVictory: boolean; score: number; pulled: number; total: number;
+  difficulty: string; accentColor: string; onReplay: () => void;
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 32, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      initial={{ opacity: 0, y: 32 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ type: 'spring', damping: 22, stiffness: 180 }}
-      className="w-full max-w-sm rounded-2xl bg-[#0D0D14] border border-purple-500/20 p-7 text-center space-y-5 shadow-[0_0_48px_rgba(124,58,237,0.12)]"
+      style={{
+        background: 'var(--void-02)',
+        border: `1px solid ${accentColor}33`,
+        padding: '32px 28px',
+        boxShadow: `0 0 48px ${accentColor}18`,
+      }}
     >
-      <motion.div
-        initial={{ scale: 0.4, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ delay: 0.15, type: 'spring', damping: 14 }}
-        className="text-5xl"
-      >
-        {isVictory ? '🏆' : '💀'}
-      </motion.div>
-
-      <div>
-        <h2 className="font-display text-2xl font-bold text-white tracking-tight">
+      {/* Header */}
+      <div style={{ marginBottom: '24px', textAlign: 'center' }}>
+        <div style={{
+          fontFamily: 'var(--font-body)', fontSize: '9px',
+          letterSpacing: '0.2em', textTransform: 'uppercase',
+          color: isVictory ? accentColor : 'var(--red)',
+          marginBottom: '12px',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px',
+        }}>
+          <span style={{ width: '20px', height: '1px', background: 'currentColor', display: 'block' }} />
           {isVictory ? 'Tower Survived' : 'Tower Collapsed'}
-        </h2>
-        <p className="mt-1.5 text-sm text-white/40 leading-relaxed">
-          {isVictory
-            ? 'You pulled every block and kept your knowledge standing.'
-            : 'The tower fell — but the trenches taught you something.'}
-        </p>
+          <span style={{ width: '20px', height: '1px', background: 'currentColor', display: 'block' }} />
+        </div>
+        <div style={{
+          fontFamily: 'var(--font-display)',
+          fontSize: 'clamp(40px,8vw,72px)',
+          fontWeight: 700, letterSpacing: '-0.04em',
+          color: isVictory ? accentColor : 'var(--red)',
+          lineHeight: 1,
+        }}>
+          {isVictory ? 'WAGMI.' : 'REKT.'}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <StatBox label="Correct" value={String(score)} />
-        <StatBox label="Pulled" value={`${pulled} / ${total}`} />
+      {/* Stats */}
+      <div style={{
+        display: 'grid', gridTemplateColumns: '1fr 1fr',
+        gap: '3px', marginBottom: '20px',
+        background: 'var(--void-05)',
+        border: '1px solid var(--void-05)',
+      }}>
+        {[
+          { label: 'Correct', value: String(score) },
+          { label: 'Pulled', value: `${pulled}/${total}` },
+        ].map(({ label, value }) => (
+          <div key={label} style={{ background: 'var(--void-03)', padding: '16px 20px' }}>
+            <div style={{
+              fontFamily: 'var(--font-body)', fontSize: '9px',
+              letterSpacing: '0.16em', textTransform: 'uppercase',
+              color: 'var(--ink-tertiary)', marginBottom: '6px',
+            }}>{label}</div>
+            <div style={{
+              fontFamily: 'var(--font-accent)',
+              fontSize: '28px', fontWeight: 900,
+              letterSpacing: '-0.03em', color: accentColor,
+              lineHeight: 1,
+            }}>{value}</div>
+          </div>
+        ))}
       </div>
 
-      <div className="space-y-2 pt-1">
-        <button
-          onClick={onReplay}
-          className="w-full py-3 rounded-xl bg-purple-500 hover:bg-purple-500/85 active:scale-[0.98] text-white font-semibold text-sm tracking-wide transition-all duration-150 shadow-[0_0_20px_rgba(124,58,237,0.2)]"
-        >
+      {/* Actions */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {isVictory && (
+          <Link
+            href={`/certificate?difficulty=${difficulty}`}
+            style={{
+              display: 'block', width: '100%', padding: '14px',
+              background: accentColor, color: '#050508',
+              fontFamily: 'var(--font-display)', fontSize: '14px',
+              fontWeight: 600, letterSpacing: '-0.01em',
+              textAlign: 'center', textDecoration: 'none',
+              transition: 'opacity 0.2s',
+            }}
+          >
+            Mint Certificate →
+          </Link>
+        )}
+        <button onClick={onReplay} style={{
+          width: '100%', padding: '14px',
+          background: 'transparent', color: 'var(--ink-secondary)',
+          fontFamily: 'var(--font-display)', fontSize: '13px',
+          fontWeight: 600, letterSpacing: '-0.01em',
+          border: '1px solid var(--void-05)', cursor: 'pointer',
+          transition: 'border-color 0.2s',
+        }}>
           Play Again
         </button>
-        <Link href="/learn" className="block">
-          <button className="w-full py-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.09] text-white/50 font-semibold text-sm transition-all duration-150">
-            Change Difficulty
-          </button>
+        <Link href="/learn" style={{
+          display: 'block', textAlign: 'center',
+          fontFamily: 'var(--font-body)', fontSize: '9px',
+          letterSpacing: '0.14em', textTransform: 'uppercase',
+          color: 'var(--ink-tertiary)', textDecoration: 'none',
+          paddingTop: '8px',
+        }}>
+          ← Change Difficulty
         </Link>
       </div>
     </motion.div>
-  );
-}
-
-function StatBox({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-white/[0.03] border border-white/[0.07] px-4 py-3">
-      <p className="text-[10px] font-mono text-white/25 uppercase tracking-widest mb-1">{label}</p>
-      <p className="text-2xl font-display font-bold text-white">{value}</p>
-    </div>
   );
 }

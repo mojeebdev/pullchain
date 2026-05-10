@@ -1,4 +1,3 @@
-
 export type Difficulty = 'easy' | 'medium' | 'hard' | 'elite';
 
 export interface Word {

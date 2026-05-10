@@ -1,4 +1,4 @@
-import type { SlangWord } from './type';
+import type { SlangWord } from './types';
 export type { SlangWord };
 export const slangWords: SlangWord[] = [
   {

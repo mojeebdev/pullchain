@@ -1,4 +1,4 @@
-import type { Word } from '@/lib/words/type';
+import type { Word } from '@/lib/words/types';
 
 export type { Word };
 

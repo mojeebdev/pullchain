@@ -5,44 +5,50 @@ import { TowerBlock } from '@/components/game/types';
 
 interface JengaBlockProps {
   block: TowerBlock;
-  /** Currently selected — animating out to the side. */
   isActive: boolean;
-  /** Row has ≤1 block remaining — structurally risky. */
   isDangerous: boolean;
-  /** Another block is active; disable interaction. */
   isDisabled: boolean;
-  /** Odd-row visual alternation to mimic 90° Jenga layers. */
   isAlternate: boolean;
   onSelect: (block: TowerBlock) => void;
 }
 
 export default function JengaBlock({
-  block,
-  isActive,
-  isDangerous,
-  isDisabled,
-  isAlternate,
-  onSelect,
+  block, isActive, isDangerous, isDisabled, isAlternate, onSelect,
 }: JengaBlockProps) {
-  const height = isAlternate ? 'h-7' : 'h-8';
   const canClick = !isDisabled && !isActive && !block.isPulled;
+  const height   = isAlternate ? '28px' : '32px';
 
-  // Render empty slot where block used to be
+  // Empty slot
   if (block.isPulled) {
     return (
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.25 }}
-        className={`flex-1 ${height} rounded-sm border border-dashed border-white/[0.07] bg-white/[0.01]`}
-        aria-hidden="true"
+        style={{
+          flex: 1, height,
+          border: '1px dashed var(--void-05)',
+          background: 'transparent',
+        }}
+        aria-hidden
       />
     );
   }
 
+  const borderColor = isDangerous
+    ? 'rgba(250,204,21,0.4)'
+    : isActive
+      ? 'rgba(124,58,237,0.7)'
+      : 'rgba(124,58,237,0.22)';
+
+  const bgColor = isDangerous
+    ? 'rgba(250,204,21,0.06)'
+    : 'rgba(124,58,237,0.08)';
+
+  const textColor = isDangerous ? '#FACC15' : '#9D6FFF';
+
   return (
     <motion.button
-      // Slide out to the right when active, spring back if cancelled
       animate={{
         x: isActive ? [0, 5, 190] : 0,
         opacity: isActive ? [1, 1, 0] : 1,
@@ -52,42 +58,45 @@ export default function JengaBlock({
           ? { duration: 0.38, ease: [0.4, 0, 0.2, 1] }
           : { type: 'spring', stiffness: 280, damping: 22 }
       }
-      whileHover={canClick ? { y: -2, scale: 1.04 } : undefined}
+      whileHover={canClick ? { y: -2, scale: 1.03 } : undefined}
       whileTap={canClick ? { scale: 0.97 } : undefined}
       onClick={() => canClick && onSelect(block)}
       disabled={!canClick}
       aria-label={`Pull ${block.word.term}`}
-      className={[
-        'flex-1 relative flex items-center justify-center',
-        height,
-        'rounded-sm border text-[9px] sm:text-[10px] font-mono font-bold',
-        'uppercase tracking-[0.07em] px-1 truncate select-none outline-none',
-        'transition-colors duration-150',
-        // Dangerous row styling
-        isDangerous
-          ? [
-              'border-yellow-400/45 bg-yellow-400/[0.07] text-yellow-300',
-              canClick ? 'hover:border-yellow-400/80 hover:bg-yellow-400/[0.13] hover:shadow-[0_0_10px_rgba(250,204,21,0.12)]' : '',
-            ].join(' ')
-          : [
-              'border-purple-500/30 bg-purple-900/[0.12] text-purple-300',
-              canClick ? 'hover:border-purple-400/60 hover:bg-purple-800/25' : '',
-            ].join(' '),
-        isActive ? 'border-yellow-400/70 shadow-[0_0_18px_rgba(250,204,21,0.18)]' : '',
-        isDisabled ? 'cursor-not-allowed opacity-35' : canClick ? 'cursor-pointer' : '',
-      ].join(' ')}
+      style={{
+        flex: 1, height,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        border: `1px solid ${borderColor}`,
+        background: bgColor,
+        color: textColor,
+        fontFamily: 'var(--font-body)',
+        fontSize: '9px', fontWeight: 700,
+        letterSpacing: '0.07em', textTransform: 'uppercase',
+        overflow: 'hidden', padding: '0 4px',
+        cursor: canClick ? 'pointer' : isDisabled ? 'not-allowed' : 'default',
+        opacity: isDisabled ? 0.3 : 1,
+        transition: 'border-color 0.15s, background 0.15s',
+        position: 'relative',
+        outline: 'none',
+        whiteSpace: 'nowrap',
+        textOverflow: 'ellipsis',
+      }}
     >
-      <span className="truncate leading-none pointer-events-none">{block.word.term}</span>
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', pointerEvents: 'none' }}>
+        {block.word.term}
+      </span>
 
-      {/* Danger pulse indicator */}
+      {/* Dangerous pulse */}
       {isDangerous && !isActive && (
         <motion.span
-          animate={{ opacity: [0.3, 0.9, 0.3] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute top-0.5 right-0.5 text-yellow-400 text-[7px] leading-none pointer-events-none"
-        >
-          !
-        </motion.span>
+          animate={{ opacity: [0.3, 1, 0.3] }}
+          transition={{ duration: 1.2, repeat: Infinity }}
+          style={{
+            position: 'absolute', top: '2px', right: '3px',
+            fontSize: '7px', color: '#FACC15', lineHeight: 1,
+            pointerEvents: 'none',
+          }}
+        >!</motion.span>
       )}
     </motion.button>
   );

@@ -1,4 +1,4 @@
-import type { Word } from './type';
+import type { Word } from './types';
 export type { Word };
 export const mediumWords: Word[] = [
   {

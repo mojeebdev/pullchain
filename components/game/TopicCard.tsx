@@ -1,101 +1,164 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import type { Word } from '@/lib/words/type';
+import type { Word } from '@/lib/words/types';
 
-// Per-category accent colours
-const CATEGORY_STYLES: Record<string, string> = {
-  Slang:      'text-purple-300 bg-purple-500/10 border-purple-500/25',
-  Security:   'text-red-300    bg-red-500/10    border-red-500/25',
-  DeFi:       'text-blue-300   bg-blue-500/10   border-blue-500/25',
-  NFT:        'text-pink-300   bg-pink-500/10   border-pink-500/25',
-  Tokenomics: 'text-yellow-300 bg-yellow-400/10 border-yellow-400/25',
+const CATEGORY_COLOR: Record<string, string> = {
+  Slang:          '#9D6FFF',
+  Security:       '#FF3B5C',
+  DeFi:           '#3B82F6',
+  NFT:            '#EC4899',
+  Tokenomics:     '#FACC15',
+  Market:         '#F97316',
+  Blockchain:     '#9D6FFF',
+  Protocol:       '#9D6FFF',
+  Governance:     '#A78BFA',
+  Consensus:      '#60A5FA',
+  Scaling:        '#34D399',
+  Cryptography:   '#F472B6',
+  Infrastructure: '#94A3B8',
+  Development:    '#C084FC',
+  Exchange:       '#FB923C',
+  Layer2:         '#38BDF8',
 };
-
-const DEFAULT_CATEGORY = 'text-purple-300 bg-purple-500/10 border-purple-500/25';
 
 interface TopicCardProps {
   word: Word;
-  /** Called when user taps "Take the Quiz →" */
   onContinue: () => void;
 }
 
 export default function TopicCard({ word, onContinue }: TopicCardProps) {
-  const categoryStyle = CATEGORY_STYLES[word.category] ?? DEFAULT_CATEGORY;
+  const accent = CATEGORY_COLOR[word.category] ?? '#9D6FFF';
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 28, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -16, scale: 0.97 }}
+      initial={{ opacity: 0, y: 28 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -16 }}
       transition={{ type: 'spring', damping: 22, stiffness: 180 }}
-      className="w-full max-w-sm rounded-2xl bg-[#0D0D14] border border-purple-500/20 overflow-hidden shadow-[0_0_48px_rgba(124,58,237,0.10)]"
+      style={{
+        width: '100%',
+        background: 'var(--void-02)',
+        border: `1px solid ${accent}33`,
+        boxShadow: `0 0 48px ${accent}14`,
+        overflow: 'hidden',
+      }}
     >
-      {/* ── Header ── */}
-      <div className="px-5 pt-5 pb-4 border-b border-white/[0.05]">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="font-display text-2xl font-bold text-white tracking-tight leading-tight">
-              {word.term}
-            </h2>
-            <span
-              className={`mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${categoryStyle}`}
-            >
-              {word.category}
-            </span>
+      {/* Top accent line */}
+      <div style={{ height: '2px', background: `linear-gradient(90deg, ${accent}88, ${accent}22)` }} />
+
+      {/* Header */}
+      <div style={{
+        padding: '20px 24px 16px',
+        borderBottom: '1px solid var(--void-05)',
+        display: 'flex', alignItems: 'flex-start',
+        justifyContent: 'space-between', gap: '12px',
+      }}>
+        <div>
+          {/* Category */}
+          <div style={{
+            fontFamily: 'var(--font-body)', fontSize: '8px',
+            letterSpacing: '0.18em', textTransform: 'uppercase',
+            color: accent, marginBottom: '8px',
+            display: 'flex', alignItems: 'center', gap: '8px',
+          }}>
+            <span style={{ width: '12px', height: '1px', background: accent, display: 'block' }} />
+            {word.category}
           </div>
 
-          {/* Icon badge */}
-          <div className="shrink-0 w-10 h-10 rounded-xl bg-yellow-400/10 border border-yellow-400/20 flex items-center justify-center">
-            <span className="text-yellow-400 text-base leading-none">⚡</span>
-          </div>
+          {/* Term */}
+          <h2 style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: 'clamp(24px, 5vw, 36px)',
+            fontWeight: 700, letterSpacing: '-0.03em',
+            color: 'var(--ink-primary)', lineHeight: 1, margin: 0,
+          }}>
+            {word.term}
+          </h2>
         </div>
+
+        {/* Icon */}
+        <div style={{
+          width: '36px', height: '36px', flexShrink: 0,
+          border: `1px solid ${accent}33`,
+          background: `${accent}10`,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontFamily: 'var(--font-accent)', fontSize: '16px', color: accent,
+        }}>⬡</div>
       </div>
 
-      {/* ── Body ── */}
-      <div className="px-5 py-4 space-y-4">
+      {/* Body */}
+      <div style={{ padding: '16px 24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+
         {/* Definition */}
-        <Section label="Definition">
-          <p className="text-sm text-white/80 leading-relaxed">{word.definition}</p>
-        </Section>
+        <div>
+          <div style={{
+            fontFamily: 'var(--font-body)', fontSize: '8px',
+            letterSpacing: '0.16em', textTransform: 'uppercase',
+            color: 'var(--ink-tertiary)', marginBottom: '6px',
+          }}>Definition</div>
+          <p style={{
+            fontFamily: 'var(--font-body)', fontSize: '12px',
+            color: 'var(--ink-secondary)', lineHeight: 1.8, margin: 0,
+          }}>{word.definition}</p>
+        </div>
 
         {/* Use Case */}
-        <Section label="Use Case">
-          <p className="text-sm text-white/65 leading-relaxed">{word.useCase}</p>
-        </Section>
+        <div style={{
+          padding: '12px 14px',
+          border: '1px solid var(--void-05)',
+          background: 'var(--void-03)',
+        }}>
+          <div style={{
+            fontFamily: 'var(--font-body)', fontSize: '8px',
+            letterSpacing: '0.16em', textTransform: 'uppercase',
+            color: 'var(--ink-tertiary)', marginBottom: '6px',
+          }}>Use Case</div>
+          <p style={{
+            fontFamily: 'var(--font-body)', fontSize: '11px',
+            color: 'var(--ink-tertiary)', lineHeight: 1.8, margin: 0,
+          }}>{word.useCase}</p>
+        </div>
 
         {/* Trench Example */}
-        <div className="rounded-xl bg-yellow-400/[0.05] border border-yellow-400/15 px-4 py-3">
-          <p className="text-[11px] font-mono text-yellow-400/50 uppercase tracking-widest mb-1.5">
-            From the Trenches
-          </p>
-          <p className="text-sm text-yellow-300/75 italic leading-relaxed">
-            "{word.trenchExample}"
-          </p>
+        <div style={{
+          padding: '12px 14px',
+          border: `1px solid ${accent}22`,
+          background: `${accent}08`,
+          borderLeft: `2px solid ${accent}66`,
+        }}>
+          <div style={{
+            fontFamily: 'var(--font-body)', fontSize: '8px',
+            letterSpacing: '0.16em', textTransform: 'uppercase',
+            color: accent, marginBottom: '6px', opacity: 0.7,
+          }}>From the Trenches</div>
+          <p style={{
+            fontFamily: 'var(--font-body)', fontSize: '11px',
+            color: accent, lineHeight: 1.8, margin: 0,
+            fontStyle: 'italic', opacity: 0.85,
+          }}>"{word.trenchExample}"</p>
         </div>
       </div>
 
-      {/* ── CTA ── */}
-      <div className="px-5 pb-5">
+      {/* CTA */}
+      <div style={{ padding: '0 24px 20px' }}>
         <button
           onClick={onContinue}
-          className="w-full py-3 rounded-xl bg-purple-500 hover:bg-purple-500/85 active:scale-[0.98] text-white font-semibold text-sm tracking-wide transition-all duration-150 shadow-[0_0_20px_rgba(124,58,237,0.22)]"
+          style={{
+            width: '100%', padding: '14px',
+            background: accent, color: '#050508',
+            fontFamily: 'var(--font-display)',
+            fontSize: '13px', fontWeight: 600,
+            letterSpacing: '-0.01em',
+            border: 'none', cursor: 'pointer',
+            transition: 'opacity 0.2s',
+          }}
+          onMouseEnter={e => (e.currentTarget.style.opacity = '0.85')}
+          onMouseLeave={e => (e.currentTarget.style.opacity = '1')}
         >
           Take the Quiz →
         </button>
       </div>
     </motion.div>
-  );
-}
-
-// Small reusable label + content section
-function Section({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <p className="text-[11px] font-mono text-white/25 uppercase tracking-widest mb-1.5">
-        {label}
-      </p>
-      {children}
-    </div>
   );
 }
