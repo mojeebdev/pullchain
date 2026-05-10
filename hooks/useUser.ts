@@ -2,7 +2,16 @@
 
 import { usePrivy } from '@privy-io/react-auth';
 import { useEffect, useState } from 'react';
-import { User } from '@prisma/client';
+
+// ── define locally — avoids Prisma client import in browser ──
+interface User {
+  id: string;
+  privy_id: string;
+  wallet: string | null;
+  email: string | null;
+  username: string;
+  avatar_seed: string;
+}
 
 export function useUser() {
   const { user: privyUser } = usePrivy();
