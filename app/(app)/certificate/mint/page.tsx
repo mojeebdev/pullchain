@@ -74,9 +74,9 @@ function MintPageContent() {
     const wallet = wallets[0];
     const addr   = wallet.address as `0x${string}`;
     await wallet.switchChain(base.id);
-    const provider    = await wallet.getEthereumProvider();
+    const provider     = await wallet.getEthereumProvider();
     const walletClient = createWalletClient({ account: addr, chain: base, transport: custom(provider) });
-    const { request } = await publicClient.simulateContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'mint', args: [DIFF_TO_UINT[difficulty], BigInt(score)], account: addr });
+    const { request }  = await publicClient.simulateContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'mint', args: [DIFF_TO_UINT[difficulty], BigInt(score)], account: addr });
     const txHash = await walletClient.writeContract(request);
     await publicClient.waitForTransactionReceipt({ hash: txHash });
     const id = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'tokenIdOf', args: [addr, DIFF_TO_UINT[difficulty]] });
@@ -91,7 +91,6 @@ function MintPageContent() {
     else { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }
   }
 
-  // Loading
   if (!ready || checking) return (
     <div style={{ minHeight: '100dvh', background: 'var(--void-01)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <motion.div animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1.4, repeat: Infinity }}
@@ -101,7 +100,6 @@ function MintPageContent() {
     </div>
   );
 
-  // Not authed
   if (!authenticated) return (
     <div style={{ minHeight: '100dvh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', textAlign: 'center', gap: '20px' }}>
       <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px,5vw,44px)', fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--ink-primary)', margin: 0, lineHeight: 1 }}>
@@ -144,20 +142,39 @@ function MintPageContent() {
           </h1>
         </motion.div>
 
-        {/* Cert card */}
-        <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.45, delay: 0.08 }}>
-          <CertCard playerName={playerName} difficulty={difficulty} score={score} totalQuestions={total * 5} blocksCleared={blocks} totalBlocks={total} />
-        </motion.div>
+        {/* Cert card — plain div, no scale animation */}
+        <div style={{ position: 'relative', zIndex: 1 }}>
+          <CertCard
+            playerName={playerName}
+            difficulty={difficulty}
+            score={score}
+            totalQuestions={total * 5}
+            blocksCleared={blocks}
+            totalBlocks={total}
+          />
+        </div>
 
         {/* Actions */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 0.16 }} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.16 }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '8px', position: 'relative', zIndex: 10 }}
+        >
           {alreadyMinted ? (
             <>
-              <a href={`https://basescan.org/token/${CONTRACT_ADDRESS}?a=${wallets[0]?.address}`} target="_blank" rel="noopener noreferrer"
-                style={{ display: 'block', width: '100%', padding: '15px', background: accent, color: '#050508', fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 600, letterSpacing: '-0.01em', textAlign: 'center', textDecoration: 'none' }}>
+              <a
+                href={`https://basescan.org/token/${CONTRACT_ADDRESS}?a=${wallets[0]?.address}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'block', width: '100%', padding: '15px', background: accent, color: '#050508', fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 600, letterSpacing: '-0.01em', textAlign: 'center', textDecoration: 'none' }}
+              >
                 View on Basescan ↗
               </a>
-              <button onClick={handleShare} style={{ width: '100%', padding: '15px', background: 'transparent', color: 'var(--ink-secondary)', fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 600, letterSpacing: '-0.01em', border: '1px solid var(--void-05)', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}>
+              <button
+                onClick={handleShare}
+                style={{ width: '100%', padding: '15px', background: 'transparent', color: 'var(--ink-secondary)', fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 600, letterSpacing: '-0.01em', border: '1px solid var(--void-05)', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+              >
                 <AnimatePresence mode="wait">
                   <motion.span key={copied ? 'c' : 's'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                     {copied ? '✓ Copied' : 'Share on X →'}
@@ -167,7 +184,11 @@ function MintPageContent() {
             </>
           ) : (
             <>
-              <MintButton onMint={handleMint} disabled={!wallets[0]} mintedLabel={`${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} Certificate Minted`} />
+              <MintButton
+                onMint={handleMint}
+                disabled={!wallets[0]}
+                mintedLabel={`${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} Certificate Minted`}
+              />
               <p style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', textAlign: 'center', lineHeight: 1.8 }}>
                 Soulbound ERC-721 · Base Mainnet · Non-transferable
               </p>
@@ -175,7 +196,10 @@ function MintPageContent() {
           )}
         </motion.div>
 
-        <Link href="/learn" style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', textDecoration: 'none', textAlign: 'center', WebkitTapHighlightColor: 'transparent' }}>
+        <Link
+          href="/learn"
+          style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', textDecoration: 'none', textAlign: 'center', WebkitTapHighlightColor: 'transparent' }}
+        >
           ← Back to learning
         </Link>
       </div>

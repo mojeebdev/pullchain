@@ -1,7 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
-
 type Difficulty = 'easy' | 'medium' | 'hard';
 
 interface CertCardProps {
@@ -12,7 +10,6 @@ interface CertCardProps {
   blocksCleared: number;
   totalBlocks: number;
   date?: string;
-  /** If true, renders in a compact shareable format */
   compact?: boolean;
 }
 
@@ -52,27 +49,22 @@ export default function CertCard({
   const displayDate = date ?? new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ type: 'spring', damping: 22, stiffness: 180 }}
+    <div
       className={[
         'relative w-full rounded-2xl bg-[#0D0D14] border border-white/[0.08] overflow-hidden',
         style.glow,
         compact ? 'max-w-xs' : 'max-w-sm',
       ].join(' ')}
+      style={{ transform: 'translateZ(0)', willChange: 'auto' }}
     >
-      {/* Top accent bar */}
       <div className="h-[3px] w-full" style={{ background: `linear-gradient(90deg, ${style.accent}88, ${style.accent}22)` }} />
 
-      {/* Corner watermark */}
       <div className="absolute top-4 right-4 text-[10px] font-mono text-white/10 uppercase tracking-widest select-none">
         pullchain.fun
       </div>
 
       <div className={compact ? 'px-5 py-4' : 'px-6 py-6'}>
 
-        {/* Header */}
         <div className="mb-5">
           <p className="text-[11px] font-mono text-white/25 uppercase tracking-widest mb-3">
             Certificate of Completion
@@ -86,19 +78,16 @@ export default function CertCard({
           <p className="mt-1 text-sm text-white/40">completed the tower</p>
         </div>
 
-        {/* Difficulty badge */}
         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${style.badge} mb-5`}>
           {difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} — {style.label}
         </span>
 
-        {/* Stats grid */}
         <div className="grid grid-cols-3 gap-2 mb-5">
           <StatCell label="Score" value={`${pct}%`} accent={style.accent} />
           <StatCell label="Correct" value={`${score}/${totalQuestions}`} />
           <StatCell label="Cleared" value={`${blocksCleared}/${totalBlocks}`} />
         </div>
 
-        {/* Footer */}
         <div className="flex items-center justify-between pt-4 border-t border-white/[0.05]">
           <p className="text-[10px] font-mono text-white/20">{displayDate}</p>
           <div className="flex items-center gap-1">
@@ -107,7 +96,7 @@ export default function CertCard({
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }
 

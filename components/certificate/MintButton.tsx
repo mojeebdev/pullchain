@@ -6,11 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 type MintState = 'idle' | 'confirm' | 'minting' | 'success' | 'error';
 
 interface MintButtonProps {
-  
   onMint: () => Promise<string>;
-  
   disabled?: boolean;
-  
   mintedLabel?: string;
 }
 
@@ -46,11 +43,7 @@ export default function MintButton({
 
   if (state === 'success') {
     return (
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full rounded-xl bg-green-500/10 border border-green-500/25 px-5 py-3 flex items-center justify-between gap-3"
-      >
+      <div className="w-full rounded-xl bg-green-500/10 border border-green-500/25 px-5 py-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <span className="text-green-400 text-base">✓</span>
           <span className="text-sm font-semibold text-green-300">{mintedLabel}</span>
@@ -60,19 +53,19 @@ export default function MintButton({
             {txHash.slice(0, 10)}…
           </span>
         )}
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <div className="w-full space-y-2">
-      <motion.button
-        whileTap={disabled || state === 'minting' ? undefined : { scale: 0.97 }}
+    <div className="w-full space-y-2" style={{ position: 'relative', zIndex: 10 }}>
+      <button
         onClick={handleMint}
         disabled={disabled || state === 'minting'}
         className={[
-          'w-full py-3 rounded-xl font-semibold text-sm tracking-wide',
+          'w-full py-3 rounded-xl font-semibold text-sm tracking-wide cursor-pointer',
           'transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed',
+          'active:scale-[0.97]',
           state === 'confirm'
             ? 'bg-yellow-400 hover:bg-yellow-300 text-black shadow-[0_0_24px_rgba(250,204,21,0.2)]'
             : 'bg-purple-600 hover:bg-purple-500 text-white shadow-[0_0_20px_rgba(124,58,237,0.2)]',
@@ -104,9 +97,8 @@ export default function MintButton({
             </motion.span>
           )}
         </AnimatePresence>
-      </motion.button>
+      </button>
 
-      {/* Confirm nudge */}
       <AnimatePresence>
         {state === 'confirm' && (
           <motion.p
@@ -120,7 +112,6 @@ export default function MintButton({
         )}
       </AnimatePresence>
 
-      {/* Error */}
       <AnimatePresence>
         {state === 'error' && (
           <motion.div
