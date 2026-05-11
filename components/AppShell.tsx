@@ -22,8 +22,7 @@ export function AppNav() {
       display: 'flex', alignItems: 'center',
       justifyContent: 'space-between',
       padding: '0 clamp(20px,4vw,56px)',
-      background: 'rgba(5,5,8,0.88)',
-      backdropFilter: 'blur(16px)',
+      background: 'rgba(5,5,8,0.98)',
       borderBottom: '1px solid rgba(124,58,237,0.14)',
     }}>
       <Link href="/learn" style={{

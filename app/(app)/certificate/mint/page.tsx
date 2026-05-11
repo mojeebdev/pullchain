@@ -115,10 +115,21 @@ function MintPageContent() {
   );
 
   return (
-    <div style={{ minHeight: '100dvh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100dvh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column', isolation: 'isolate' }}>
 
-      {/* Nav */}
-      <nav style={{ position: 'sticky', top: 0, zIndex: 50, height: '52px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 clamp(16px,4vw,48px)', background: 'rgba(5,5,8,0.92)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', borderBottom: '1px solid var(--void-05)' }}>
+      {/* Nav — no backdrop-filter to avoid stacking context blur on siblings */}
+      <nav style={{
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+        height: '52px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        padding: '0 clamp(16px,4vw,48px)',
+        background: 'rgba(5,5,8,0.98)',
+        borderBottom: '1px solid var(--void-05)',
+      }}>
         <Link href="/learn" style={{ fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--ink-primary)', textDecoration: 'none' }}>
           Pull<span style={{ color: '#9D6FFF' }}>Chain</span><span style={{ color: '#FACC15' }}>.</span>
         </Link>
@@ -128,7 +139,17 @@ function MintPageContent() {
       </nav>
 
       {/* Body */}
-      <div style={{ flex: 1, maxWidth: '480px', margin: '0 auto', width: '100%', padding: 'clamp(32px,6vh,64px) clamp(16px,4vw,24px) clamp(48px,8vh,80px)', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <div style={{
+        flex: 1,
+        maxWidth: '480px',
+        margin: '0 auto',
+        width: '100%',
+        padding: 'clamp(32px,6vh,64px) clamp(16px,4vw,24px) clamp(48px,8vh,80px)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '24px',
+        isolation: 'isolate',
+      }}>
 
         {/* Header */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
@@ -142,7 +163,7 @@ function MintPageContent() {
           </h1>
         </motion.div>
 
-        {/* Cert card — plain div, no scale animation */}
+        {/* Cert card */}
         <div style={{ position: 'relative', zIndex: 1 }}>
           <CertCard
             playerName={playerName}
