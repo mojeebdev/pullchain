@@ -43,13 +43,24 @@ export default function MintButton({
 
   if (state === 'success') {
     return (
-      <div className="w-full rounded-xl bg-green-500/10 border border-green-500/25 px-5 py-3 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-green-400 text-base">✓</span>
-          <span className="text-sm font-semibold text-green-300">{mintedLabel}</span>
+      <div style={{
+        width: '100%',
+        background: 'rgba(34,197,94,0.1)',
+        border: '1px solid rgba(34,197,94,0.25)',
+        padding: '12px 20px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '12px',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span style={{ color: '#4ade80', fontSize: '16px' }}>✓</span>
+          <span style={{ fontSize: '14px', fontWeight: 600, color: '#86efac', fontFamily: 'var(--font-display)' }}>
+            {mintedLabel}
+          </span>
         </div>
         {txHash && (
-          <span className="text-[10px] font-mono text-green-400/40 truncate max-w-[120px]">
+          <span style={{ fontSize: '10px', fontFamily: 'var(--font-body)', color: 'rgba(74,222,128,0.4)' }}>
             {txHash.slice(0, 10)}…
           </span>
         )}
@@ -58,18 +69,31 @@ export default function MintButton({
   }
 
   return (
-    <div className="w-full space-y-2" style={{ position: 'relative', zIndex: 10 }}>
+    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px', position: 'relative', zIndex: 10 }}>
+
       <button
         onClick={handleMint}
         disabled={disabled || state === 'minting'}
-        className={[
-          'w-full py-3 rounded-xl font-semibold text-sm tracking-wide cursor-pointer',
-          'transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed',
-          'active:scale-[0.97]',
-          state === 'confirm'
-            ? 'bg-yellow-400 hover:bg-yellow-300 text-black shadow-[0_0_24px_rgba(250,204,21,0.2)]'
-            : 'bg-purple-600 hover:bg-purple-500 text-white shadow-[0_0_20px_rgba(124,58,237,0.2)]',
-        ].join(' ')}
+        style={{
+          width: '100%',
+          padding: '15px',
+          background: state === 'confirm' ? '#FACC15' : '#7C3AED',
+          color: state === 'confirm' ? '#050508' : '#ffffff',
+          fontFamily: 'var(--font-display)',
+          fontSize: '14px',
+          fontWeight: 600,
+          letterSpacing: '-0.01em',
+          border: 'none',
+          cursor: disabled || state === 'minting' ? 'not-allowed' : 'pointer',
+          opacity: disabled || state === 'minting' ? 0.4 : 1,
+          transition: 'opacity 0.15s, background 0.15s',
+          position: 'relative',
+          zIndex: 10,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '8px',
+        }}
       >
         <AnimatePresence mode="wait">
           {state === 'minting' ? (
@@ -78,12 +102,19 @@ export default function MintButton({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="flex items-center justify-center gap-2"
+              style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
             >
               <motion.span
                 animate={{ rotate: 360 }}
                 transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
-                className="block w-3.5 h-3.5 rounded-full border-2 border-white border-t-transparent"
+                style={{
+                  display: 'block',
+                  width: '14px',
+                  height: '14px',
+                  borderRadius: '50%',
+                  border: '2px solid rgba(255,255,255,0.3)',
+                  borderTopColor: '#ffffff',
+                }}
               />
               Minting…
             </motion.span>
@@ -105,7 +136,13 @@ export default function MintButton({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
-            className="text-center text-[11px] font-mono text-white/25"
+            style={{
+              textAlign: 'center',
+              fontSize: '11px',
+              fontFamily: 'var(--font-body)',
+              color: 'rgba(255,255,255,0.25)',
+              letterSpacing: '0.04em',
+            }}
           >
             Tap again to confirm · gas fees apply
           </motion.p>
@@ -118,10 +155,30 @@ export default function MintButton({
             initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="flex items-center justify-between rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-2.5"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              background: 'rgba(239,68,68,0.1)',
+              border: '1px solid rgba(239,68,68,0.2)',
+              padding: '10px 16px',
+            }}
           >
-            <span className="text-xs text-red-400">{errorMsg ?? 'Mint failed'}</span>
-            <button onClick={reset} className="text-[11px] font-mono text-red-400/50 hover:text-red-400 transition-colors">
+            <span style={{ fontSize: '12px', color: '#f87171', fontFamily: 'var(--font-body)' }}>
+              {errorMsg ?? 'Mint failed'}
+            </span>
+            <button
+              onClick={reset}
+              style={{
+                fontSize: '11px',
+                fontFamily: 'var(--font-body)',
+                color: 'rgba(248,113,113,0.5)',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                letterSpacing: '0.04em',
+              }}
+            >
               retry
             </button>
           </motion.div>
