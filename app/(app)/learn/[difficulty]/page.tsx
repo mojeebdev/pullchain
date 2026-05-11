@@ -14,7 +14,6 @@ import QuizPanel    from '@/components/game/QuizPanel';
 import LivesBar     from '@/components/game/LivesBar';
 import StabilityBar from '@/components/game/StabilityBar';
 
-// ── Config ────────────────────────────────────────────
 const STABILITY_DAMAGE = [22, 14, 8, 3, 0] as const;
 const DANGEROUS_BONUS  = 5;
 
@@ -40,7 +39,6 @@ interface GameResult {
   totalCorrect: number;
 }
 
-// ── Page ──────────────────────────────────────────────
 export default function GamePage({
   params,
 }: {
@@ -100,12 +98,20 @@ export default function GamePage({
       setTotalCorrect(newCorrect);
       setPulledCount(newPulledCount);
 
-      const allGone =
-        blocks.filter(b => !b.isPulled && b.id !== activeBlockId).length === 0;
-
-      if (newStability <= 0 || newLives <= 0 || allGone) {
+      if (newStability <= 0 || newLives <= 0) {
         setGameResult({
-          survived:     newStability > 0 && newLives > 0,
+          survived:     false,
+          pulledCount:  newPulledCount,
+          totalCorrect: newCorrect,
+        });
+        setPhase('result');
+        setActiveBlockId(null);
+        return;
+      }
+
+      if (newPulledCount >= minPulls) {
+        setGameResult({
+          survived:     true,
           pulledCount:  newPulledCount,
           totalCorrect: newCorrect,
         });
@@ -118,7 +124,7 @@ export default function GamePage({
       setActiveWord(null);
       setPhase('idle');
     },
-    [activeBlockId, stability, lives, totalCorrect, pulledCount, blocks, isBlockDangerous]
+    [activeBlockId, stability, lives, totalCorrect, pulledCount, blocks, isBlockDangerous, minPulls]
   );
 
   const handleReplay = useCallback(() => {
@@ -133,10 +139,10 @@ export default function GamePage({
     setGameResult(null);
   }, [words]);
 
-  const remaining     = blocks.length - pulledCount;
-  const survivedGame  = gameResult?.survived ?? false;
-  const isVictory     = survivedGame && (gameResult?.pulledCount ?? 0) >= minPulls;
-  const certUnlocked  = pulledCount >= minPulls && phase !== 'result';
+  const remaining    = blocks.length - pulledCount;
+  const survivedGame = gameResult?.survived ?? false;
+  const isVictory    = survivedGame && (gameResult?.pulledCount ?? 0) >= minPulls;
+  const certUnlocked = pulledCount >= minPulls && phase !== 'result';
 
   return (
     <div style={{
@@ -146,7 +152,6 @@ export default function GamePage({
       overflowX: 'hidden',
     }}>
 
-      {/* ── HUD ── */}
       <div style={{
         position: 'sticky', top: 0, zIndex: 50,
         background: 'rgba(5,5,8,0.95)',
@@ -155,13 +160,11 @@ export default function GamePage({
         borderBottom: '1px solid var(--void-05)',
         padding: '0 clamp(12px,4vw,48px)',
       }}>
-        {/* Top bar */}
         <div style={{
           height: '48px',
           display: 'flex', alignItems: 'center',
           justifyContent: 'space-between', gap: '12px',
         }}>
-          {/* Back */}
           <Link href="/learn" style={{
             fontFamily: 'var(--font-body)', fontSize: '9px',
             letterSpacing: '0.16em', textTransform: 'uppercase',
@@ -170,7 +173,6 @@ export default function GamePage({
             WebkitTapHighlightColor: 'transparent',
           }}>← Back</Link>
 
-          {/* Brand + tier */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span style={{
               fontFamily: 'var(--font-display)',
@@ -188,23 +190,19 @@ export default function GamePage({
             }}>{difficulty}</span>
           </div>
 
-          {/* Lives — compact on mobile */}
           <LivesBar lives={lives} maxLives={3} />
         </div>
 
-        {/* Stability */}
         <div style={{ paddingBottom: '10px' }}>
           <StabilityBar stability={stability} showLabel />
         </div>
       </div>
 
-      {/* ── Tower ── */}
       <div style={{
         flex: 1,
         display: 'flex', flexDirection: 'column', alignItems: 'center',
         padding: 'clamp(16px,3vh,40px) 12px clamp(60px,8vh,100px)',
       }}>
-        {/* Remaining counter */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -223,7 +221,6 @@ export default function GamePage({
             color: 'var(--ink-tertiary)',
           }}>blocks remaining</span>
 
-          {/* Certificate progress pill */}
           {pulledCount > 0 && phase !== 'result' && (
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
@@ -251,7 +248,6 @@ export default function GamePage({
         />
       </div>
 
-      {/* ── Overlays ── */}
       <AnimatePresence>
         {(phase === 'topic' || phase === 'quiz' || phase === 'result') && (
           <motion.div
@@ -263,7 +259,7 @@ export default function GamePage({
             style={{
               position: 'fixed', inset: 0, zIndex: 60,
               display: 'flex',
-              alignItems: 'flex-end', // bottom sheet on mobile
+              alignItems: 'flex-end',
               justifyContent: 'center',
               background: 'rgba(2,2,5,0.78)',
               backdropFilter: 'blur(12px)',
@@ -271,7 +267,6 @@ export default function GamePage({
               padding: '0',
             }}
           >
-            {/* Bottom sheet */}
             <div style={{
               width: '100%', maxWidth: '520px',
               maxHeight: '92dvh',
@@ -315,7 +310,6 @@ export default function GamePage({
         )}
       </AnimatePresence>
 
-      {/* ── Floating cert banner — appears mid-game when threshold hit ── */}
       <AnimatePresence>
         {certUnlocked && (
           <motion.div
@@ -341,7 +335,6 @@ export default function GamePage({
               boxShadow: `0 8px 32px ${accentColor}44`,
             }}
           >
-            {/* Left */}
             <div>
               <div style={{
                 fontFamily: 'var(--font-display)',
@@ -360,7 +353,6 @@ export default function GamePage({
               </div>
             </div>
 
-            {/* CTA */}
             <Link
               href={`/certificate/mint?difficulty=${difficulty}&score=${totalCorrect}&blocks=${pulledCount}&total=${blocks.length}`}
               style={{
@@ -385,7 +377,6 @@ export default function GamePage({
   );
 }
 
-// ── Result Screen ─────────────────────────────────────
 function ResultScreen({
   isVictory,
   survivedGame,
@@ -426,7 +417,6 @@ function ResultScreen({
         boxShadow: `0 0 48px ${headingColor}18`,
       }}
     >
-      {/* Header */}
       <div style={{ marginBottom: '20px', textAlign: 'center' }}>
         <div style={{
           fontFamily: 'var(--font-body)', fontSize: '9px',
@@ -449,7 +439,6 @@ function ResultScreen({
         </div>
       </div>
 
-      {/* Stats grid */}
       <div style={{
         display: 'grid', gridTemplateColumns: '1fr 1fr',
         gap: '3px', marginBottom: '16px',
@@ -474,7 +463,6 @@ function ResultScreen({
         ))}
       </div>
 
-      {/* Certificate threshold bar */}
       <div style={{ marginBottom: '20px' }}>
         <div style={{
           display: 'flex', justifyContent: 'space-between',
@@ -531,7 +519,6 @@ function ResultScreen({
         )}
       </div>
 
-      {/* Actions */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {isVictory && (
           <Link
