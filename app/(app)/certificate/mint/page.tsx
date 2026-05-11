@@ -46,6 +46,12 @@ function MintPageContent() {
   const [tokenId,       setTokenId]       = useState<bigint | null>(null);
   const [checking,      setChecking]      = useState(true);
   const [copied,        setCopied]        = useState(false);
+  const [walletCopied,  setWalletCopied]  = useState(false);
+
+  const walletAddress = wallets[0]?.address;
+  const shortWallet   = walletAddress
+    ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`
+    : null;
 
   const playerName =
     user?.twitter?.username ??
@@ -57,8 +63,8 @@ function MintPageContent() {
     async function check() {
       if (!authenticated || !wallets[0]) { setChecking(false); return; }
       try {
-        const addr = wallets[0].address as `0x${string}`;
-        const d    = DIFF_TO_UINT[difficulty];
+        const addr   = wallets[0].address as `0x${string}`;
+        const d      = DIFF_TO_UINT[difficulty];
         const minted = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'hasCertificate', args: [addr, d] });
         if (minted) {
           const id = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'tokenIdOf', args: [addr, d] });
@@ -91,6 +97,13 @@ function MintPageContent() {
     else { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }
   }
 
+  function handleCopyWallet() {
+    if (!walletAddress) return;
+    navigator.clipboard.writeText(walletAddress);
+    setWalletCopied(true);
+    setTimeout(() => setWalletCopied(false), 2000);
+  }
+
   if (!ready || checking) return (
     <div style={{ minHeight: '100dvh', background: 'var(--void-01)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <motion.div animate={{ opacity: [0.2, 1, 0.2] }} transition={{ duration: 1.4, repeat: Infinity }}
@@ -117,15 +130,9 @@ function MintPageContent() {
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column', isolation: 'isolate' }}>
 
-      {/* Nav — no backdrop-filter to avoid stacking context blur on siblings */}
       <nav style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 50,
-        height: '52px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
+        position: 'sticky', top: 0, zIndex: 50, height: '52px',
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '0 clamp(16px,4vw,48px)',
         background: 'rgba(5,5,8,0.98)',
         borderBottom: '1px solid var(--void-05)',
@@ -133,25 +140,52 @@ function MintPageContent() {
         <Link href="/learn" style={{ fontFamily: 'var(--font-display)', fontSize: '16px', fontWeight: 700, letterSpacing: '-0.03em', color: 'var(--ink-primary)', textDecoration: 'none' }}>
           Pull<span style={{ color: '#9D6FFF' }}>Chain</span><span style={{ color: '#FACC15' }}>.</span>
         </Link>
-        <div style={{ fontFamily: 'var(--font-body)', fontSize: '10px', color: 'var(--ink-tertiary)', letterSpacing: '0.04em' }}>
-          {wallets[0]?.address?.slice(0, 6)}…{wallets[0]?.address?.slice(-4)}
-        </div>
+
+        {shortWallet && (
+          <button
+            onClick={handleCopyWallet}
+            style={{
+              display: 'flex', alignItems: 'center', gap: '6px',
+              background: 'var(--void-02)',
+              border: '1px solid var(--void-05)',
+              padding: '6px 12px',
+              cursor: 'pointer',
+              WebkitTapHighlightColor: 'transparent',
+              transition: 'border-color 0.2s',
+            }}
+          >
+            <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#00FF9D', flexShrink: 0 }} />
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={walletCopied ? 'copied' : 'addr'}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                style={{
+                  fontFamily: 'var(--font-body)', fontSize: '10px',
+                  letterSpacing: '0.04em',
+                  color: walletCopied ? '#00FF9D' : 'var(--ink-tertiary)',
+                }}
+              >
+                {walletCopied ? '✓ Copied' : shortWallet}
+              </motion.span>
+            </AnimatePresence>
+            {!walletCopied && (
+              <span style={{ fontFamily: 'var(--font-body)', fontSize: '8px', color: 'var(--ink-tertiary)', opacity: 0.5 }}>
+                copy
+              </span>
+            )}
+          </button>
+        )}
       </nav>
 
-      {/* Body */}
       <div style={{
-        flex: 1,
-        maxWidth: '480px',
-        margin: '0 auto',
-        width: '100%',
+        flex: 1, maxWidth: '480px', margin: '0 auto', width: '100%',
         padding: 'clamp(32px,6vh,64px) clamp(16px,4vw,24px) clamp(48px,8vh,80px)',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '24px',
-        isolation: 'isolate',
+        display: 'flex', flexDirection: 'column', gap: '24px', isolation: 'isolate',
       }}>
 
-        {/* Header */}
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: alreadyMinted ? '#00FF9D' : accent, marginBottom: '14px' }}>
             <span style={{ width: '16px', height: '1px', background: 'currentColor', display: 'block' }} />
@@ -163,7 +197,6 @@ function MintPageContent() {
           </h1>
         </motion.div>
 
-        {/* Cert card */}
         <div style={{ position: 'relative', zIndex: 1 }}>
           <CertCard
             playerName={playerName}
@@ -175,7 +208,6 @@ function MintPageContent() {
           />
         </div>
 
-        {/* Actions */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -185,7 +217,7 @@ function MintPageContent() {
           {alreadyMinted ? (
             <>
               <a
-                href={`https://basescan.org/token/${CONTRACT_ADDRESS}?a=${wallets[0]?.address}`}
+                href={`https://basescan.org/token/${CONTRACT_ADDRESS}?a=${walletAddress}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ display: 'block', width: '100%', padding: '15px', background: accent, color: '#050508', fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 600, letterSpacing: '-0.01em', textAlign: 'center', textDecoration: 'none' }}
