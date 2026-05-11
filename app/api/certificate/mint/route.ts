@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
       where: {
         user_id_difficulty: {
           user_id: userId,
-          difficulty: difficulty as any,   // Safe cast
+          difficulty: difficulty as any,   
         },
       },
     });

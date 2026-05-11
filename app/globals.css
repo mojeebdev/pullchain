@@ -2,42 +2,47 @@
 
 /* ==================== CSS VARIABLES ==================== */
 :root {
-  /* Primary Colors */
   --color-primary: #7C3AED;
   --color-primary-light: #8B5CF6;
   --color-primary-lighter: #A78BFA;
   --color-accent: #FACC15;
   --color-accent-light: #FCD34D;
 
-  /* Neutrals */
   --color-dark-bg: #050508;
   --color-dark-bg-secondary: #0a0a0e;
   --color-dark-bg-tertiary: #0f0a15;
   --color-dark-bg-card: #1a1a2e;
-  
+
   --color-text-primary: #ffffff;
   --color-text-secondary: #e5e7eb;
   --color-text-tertiary: #9ca3af;
   --color-text-muted: #6b7280;
 
-  /* Borders & Dividers */
   --color-border: rgba(124, 58, 237, 0.2);
   --color-border-light: rgba(124, 58, 237, 0.1);
-  
-  /* Shadows */
+
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 12px 0 rgba(124, 58, 237, 0.15);
   --shadow-lg: 0 12px 32px 0 rgba(124, 58, 237, 0.2);
   --shadow-xl: 0 20px 48px 0 rgba(124, 58, 237, 0.25);
   --shadow-glow: 0 0 20px rgba(124, 58, 237, 0.3);
-  
-  /* Transitions */
+
   --transition-fast: 150ms ease-out;
   --transition-base: 250ms ease-out;
   --transition-slow: 350ms ease-out;
-  
-  /* Spacing */
+
   --spacing-unit: 4px;
+
+  /* Design tokens used by app components */
+  --void-01: #050508;
+  --void-02: #0a0a0e;
+  --void-05: rgba(255,255,255,0.06);
+  --ink-primary: #ffffff;
+  --ink-secondary: #e5e7eb;
+  --ink-tertiary: #6b7280;
+  --font-display: 'Clash Display', 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Space Mono', monospace;
+  --font-accent: 'Unbounded', sans-serif;
 }
 
 /* ==================== GLOBAL RESET ==================== */
@@ -53,15 +58,16 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ==================== BODY & TYPOGRAPHY ==================== */
+/* ==================== BODY ==================== */
 body {
+  /* FIXED: removed background-attachment:fixed — causes compositing/blur issues */
   background: linear-gradient(to bottom, #0a0a0e, #0f0a15, #050508);
+  background-attachment: scroll;
   color: var(--color-text-primary);
   font-family: 'Sora', system-ui, -apple-system, sans-serif;
   font-size: 16px;
   line-height: 1.6;
   font-weight: 400;
-  background-attachment: fixed;
   letter-spacing: -0.01em;
 }
 
@@ -90,20 +96,9 @@ h3 {
   font-weight: 600;
 }
 
-h4 {
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-h5 {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-h6 {
-  font-size: 1rem;
-  font-weight: 600;
-}
+h4 { font-size: 1.25rem; font-weight: 600; }
+h5 { font-size: 1.125rem; font-weight: 600; }
+h6 { font-size: 1rem; font-weight: 600; }
 
 p {
   color: var(--color-text-tertiary);
@@ -121,41 +116,21 @@ a:hover {
 }
 
 /* ==================== CUSTOM SCROLLBAR ==================== */
-::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(124, 58, 237, 0.05);
-}
-
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: rgba(124, 58, 237, 0.05); }
 ::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, var(--color-primary), var(--color-accent));
   border-radius: 10px;
   border: 2px solid rgba(124, 58, 237, 0.05);
 }
-
 ::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, var(--color-primary-light), var(--color-accent-light));
 }
+* { scrollbar-width: thin; }
 
-/* Firefox */
-* {
-  scrollbar-color: linear-gradient(180deg, var(--color-primary), var(--color-accent)) rgba(124, 58, 237, 0.05);
-  scrollbar-width: thin;
-}
-
-/* ==================== SELECTION STYLING ==================== */
-::selection {
-  background-color: var(--color-primary);
-  color: var(--color-text-primary);
-}
-
-::-moz-selection {
-  background-color: var(--color-primary);
-  color: var(--color-text-primary);
-}
+/* ==================== SELECTION ==================== */
+::selection { background-color: var(--color-primary); color: var(--color-text-primary); }
+::-moz-selection { background-color: var(--color-primary); color: var(--color-text-primary); }
 
 /* ==================== CUSTOM CURSOR ==================== */
 body {
@@ -178,9 +153,7 @@ input, textarea, select {
   transition: all var(--transition-base);
 }
 
-input::placeholder, textarea::placeholder {
-  color: var(--color-text-muted);
-}
+input::placeholder, textarea::placeholder { color: var(--color-text-muted); }
 
 input:focus, textarea:focus, select:focus {
   outline: none;
@@ -189,7 +162,7 @@ input:focus, textarea:focus, select:focus {
   box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
 }
 
-/* ==================== BUTTONS (GENERIC) ==================== */
+/* ==================== BUTTONS ==================== */
 button {
   font-family: inherit;
   border: none;
@@ -198,86 +171,15 @@ button {
   transition: all var(--transition-base);
 }
 
-/* ==================== UTILITY ANIMATIONS ==================== */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
-  }
-  100% {
-    background-position: 1000px 0;
-  }
-}
-
-@keyframes glow {
-  0%, 100% {
-    box-shadow: 0 0 10px rgba(124, 58, 237, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 20px rgba(124, 58, 237, 0.6);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-}
+/* ==================== ANIMATIONS ==================== */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes slideInLeft { from { opacity: 0; transform: translateX(-30px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes slideInRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes shimmer { 0% { background-position: -1000px 0; } 100% { background-position: 1000px 0; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 10px rgba(124, 58, 237, 0.3); } 50% { box-shadow: 0 0 20px rgba(124, 58, 237, 0.6); } }
+@keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
 
 /* ==================== UTILITY CLASSES ==================== */
 .text-gradient {
@@ -292,67 +194,28 @@ button {
   border-image: linear-gradient(135deg, var(--color-primary), var(--color-accent)) 1;
 }
 
+/* FIXED: removed backdrop-filter from .blur-glass — use solid bg instead */
 .blur-glass {
-  background: rgba(10, 10, 14, 0.7);
-  backdrop-filter: blur(12px);
+  background: rgba(10, 10, 14, 0.95);
   border: 1px solid rgba(124, 58, 237, 0.15);
 }
 
-.shadow-glow {
-  box-shadow: var(--shadow-glow);
-}
+.shadow-glow  { box-shadow: var(--shadow-glow); }
+.shadow-md    { box-shadow: var(--shadow-md); }
+.shadow-lg    { box-shadow: var(--shadow-lg); }
+.shadow-xl    { box-shadow: var(--shadow-xl); }
 
-.shadow-md {
-  box-shadow: var(--shadow-md);
-}
+.animate-fade-in      { animation: fadeIn 0.6s ease-out forwards; }
+.animate-slide-up     { animation: slideUp 0.6s ease-out forwards; }
+.animate-slide-down   { animation: slideDown 0.6s ease-out forwards; }
+.animate-slide-in-left  { animation: slideInLeft 0.6s ease-out forwards; }
+.animate-slide-in-right { animation: slideInRight 0.6s ease-out forwards; }
+.animate-glow  { animation: glow 3s ease-in-out infinite; }
+.animate-float { animation: float 3s ease-in-out infinite; }
 
-.shadow-lg {
-  box-shadow: var(--shadow-lg);
-}
-
-.shadow-xl {
-  box-shadow: var(--shadow-xl);
-}
-
-.animate-fade-in {
-  animation: fadeIn 0.6s ease-out forwards;
-}
-
-.animate-slide-up {
-  animation: slideUp 0.6s ease-out forwards;
-}
-
-.animate-slide-down {
-  animation: slideDown 0.6s ease-out forwards;
-}
-
-.animate-slide-in-left {
-  animation: slideInLeft 0.6s ease-out forwards;
-}
-
-.animate-slide-in-right {
-  animation: slideInRight 0.6s ease-out forwards;
-}
-
-.animate-glow {
-  animation: glow 3s ease-in-out infinite;
-}
-
-.animate-float {
-  animation: float 3s ease-in-out infinite;
-}
-
-.transition-fast {
-  transition: all var(--transition-fast);
-}
-
-.transition-base {
-  transition: all var(--transition-base);
-}
-
-.transition-slow {
-  transition: all var(--transition-slow);
-}
+.transition-fast { transition: all var(--transition-fast); }
+.transition-base { transition: all var(--transition-base); }
+.transition-slow { transition: all var(--transition-slow); }
 
 /* ==================== ACCESSIBILITY ==================== */
 @media (prefers-reduced-motion: reduce) {
@@ -369,42 +232,22 @@ button {
     --color-text-secondary: #1f2937;
     --color-text-tertiary: #6b7280;
   }
-
   body {
     background: linear-gradient(to bottom, #f9fafb, #f3f4f6, #ffffff);
     color: var(--color-text-primary);
   }
 }
 
-/* ==================== RESPONSIVE ADJUSTMENTS ==================== */
+/* ==================== RESPONSIVE ==================== */
 @media (max-width: 768px) {
-  body {
-    font-size: 15px;
-  }
-
-  h1 {
-    font-size: clamp(2rem, 7vw, 2.5rem);
-  }
-
-  h2 {
-    font-size: clamp(1.5rem, 5vw, 1.875rem);
-  }
-
-  /* Adjust scrollbar on mobile */
-  ::-webkit-scrollbar {
-    width: 6px;
-  }
+  body { font-size: 15px; }
+  h1 { font-size: clamp(2rem, 7vw, 2.5rem); }
+  h2 { font-size: clamp(1.5rem, 5vw, 1.875rem); }
+  ::-webkit-scrollbar { width: 6px; }
 }
 
-/* ==================== PRINT STYLES ==================== */
+/* ==================== PRINT ==================== */
 @media print {
-  body {
-    background: white;
-    color: #000;
-  }
-
-  a {
-    color: #000;
-    text-decoration: underline;
-  }
+  body { background: white; color: #000; }
+  a { color: #000; text-decoration: underline; }
 }
