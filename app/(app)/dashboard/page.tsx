@@ -1,6 +1,6 @@
 'use client';
 import { useUser } from '@/hooks/useUser';
-import { usePrivy } from '@privy-io/react-auth';
+import { usePrivy, useWallets } from '@privy-io/react-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -20,9 +20,16 @@ const DIFF_COLOR: Record<string, string> = {
 export default function DashboardPage() {
   const { user, loading, privyUser } = useUser();
   const { logout } = usePrivy();
+  const { wallets } = useWallets();
   const router = useRouter();
   const [progress, setProgress] = useState<Progress[]>([]);
   const [stats, setStats]       = useState({ easy: 0, medium: 0, hard: 0 });
+
+  const wallet = wallets[0];
+  const walletAddress = wallet?.address;
+  const shortWallet = walletAddress
+    ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`
+    : null;
 
   useEffect(() => {
     if (!loading && !user) { router.push('/login'); return; }
@@ -46,37 +53,19 @@ export default function DashboardPage() {
 
   if (loading) return <Loader />;
 
-  // ── First-time user — username still the temp anon_ value ──
   const isNewUser = user?.username?.startsWith('anon_');
 
   if (isNewUser) {
     return (
-      <div style={{
-        minHeight: '100dvh', background: 'var(--void-01)',
-        display: 'flex', flexDirection: 'column',
-      }}>
+      <div style={{ minHeight: '100dvh', background: 'var(--void-01)', display: 'flex', flexDirection: 'column' }}>
         <AppNav />
-        <div style={{
-          flex: 1, display: 'flex',
-          alignItems: 'center', justifyContent: 'center',
-          padding: 'clamp(24px,5vw,48px)',
-        }}>
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(24px,5vw,48px)' }}>
           <div style={{ width: '100%', maxWidth: '400px' }}>
-            <div style={{
-              fontFamily: 'var(--font-body)', fontSize: '9px',
-              letterSpacing: '0.2em', textTransform: 'uppercase',
-              color: '#9D6FFF', marginBottom: '12px',
-              display: 'flex', alignItems: 'center', gap: '10px',
-            }}>
+            <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#9D6FFF', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span style={{ width: '16px', height: '1px', background: '#9D6FFF', display: 'block' }} />
               Welcome to PullChain
             </div>
-            <h1 style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(28px,5vw,44px)',
-              fontWeight: 700, letterSpacing: '-0.04em',
-              color: 'var(--ink-primary)', margin: '0 0 28px', lineHeight: 1,
-            }}>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(28px,5vw,44px)', fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--ink-primary)', margin: '0 0 28px', lineHeight: 1 }}>
               Set up your<br />
               <span style={{ color: '#9D6FFF' }}>identity</span>
               <span style={{ color: '#FACC15' }}>.</span>
@@ -104,17 +93,13 @@ export default function DashboardPage() {
     );
   }
 
-  // ── Main dashboard ──
   const totalPassed = stats.easy + stats.medium + stats.hard;
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--void-01)' }}>
       <AppNav />
 
-      <div style={{
-        maxWidth: '1100px', margin: '0 auto',
-        padding: 'clamp(40px,6vh,72px) clamp(20px,4vw,56px)',
-      }}>
+      <div style={{ maxWidth: '1100px', margin: '0 auto', padding: 'clamp(40px,6vh,72px) clamp(20px,4vw,56px)' }}>
 
         {/* Header */}
         <motion.div
@@ -123,25 +108,51 @@ export default function DashboardPage() {
           transition={{ duration: 0.5 }}
           style={{ marginBottom: '48px' }}
         >
-          <div style={{
-            fontFamily: 'var(--font-body)', fontSize: '9px',
-            letterSpacing: '0.2em', textTransform: 'uppercase',
-            color: '#9D6FFF', marginBottom: '12px',
-            display: 'flex', alignItems: 'center', gap: '10px',
-          }}>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#9D6FFF', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px' }}>
             <span style={{ width: '16px', height: '1px', background: '#9D6FFF', display: 'block' }} />
             Your Dashboard
           </div>
-          <h1 style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(32px,5vw,56px)',
-            fontWeight: 700, letterSpacing: '-0.04em',
-            color: 'var(--ink-primary)', margin: 0, lineHeight: 1,
-          }}>
-            Welcome back,<br />
-            <span style={{ color: '#9D6FFF' }}>{user?.username ?? 'anon'}</span>
-            <span style={{ color: '#FACC15' }}>.</span>
-          </h1>
+          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(32px,5vw,56px)', fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--ink-primary)', margin: 0, lineHeight: 1 }}>
+              Welcome back,<br />
+              <span style={{ color: '#9D6FFF' }}>{user?.username ?? 'anon'}</span>
+              <span style={{ color: '#FACC15' }}>.</span>
+            </h1>
+
+            {/* Wallet pill */}
+            {walletAddress && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 }}
+                style={{
+                  display: 'flex', alignItems: 'center', gap: '8px',
+                  padding: '10px 16px',
+                  background: 'var(--void-02)',
+                  border: '1px solid var(--void-05)',
+                  marginBottom: '4px',
+                }}
+              >
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00FF9D', flexShrink: 0 }} />
+                <div>
+                  <div style={{ fontFamily: 'var(--font-body)', fontSize: '8px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', marginBottom: '2px' }}>
+                    {wallet.walletClientType === 'privy' ? 'Embedded Wallet' : wallet.walletClientType}
+                  </div>
+                  <div style={{ fontFamily: 'var(--font-accent)', fontSize: '13px', fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--ink-primary)' }}>
+                    {shortWallet}
+                  </div>
+                </div>
+                <a
+                  href={`https://basescan.org/address/${walletAddress}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ fontFamily: 'var(--font-body)', fontSize: '8px', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9D6FFF', textDecoration: 'none', marginLeft: '4px' }}
+                >
+                  ↗
+                </a>
+              </motion.div>
+            )}
+          </div>
         </motion.div>
 
         {/* Stats row */}
@@ -149,11 +160,7 @@ export default function DashboardPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.45 }}
-          style={{
-            display: 'grid', gridTemplateColumns: 'repeat(4,1fr)',
-            gap: '3px', marginBottom: '48px',
-            background: 'var(--void-05)', border: '1px solid var(--void-05)',
-          }}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '3px', marginBottom: '48px', background: 'var(--void-05)', border: '1px solid var(--void-05)' }}
         >
           {[
             { label: 'Total Passed', value: totalPassed, color: 'var(--ink-primary)' },
@@ -162,17 +169,8 @@ export default function DashboardPage() {
             { label: 'Hard',   value: stats.hard,   color: DIFF_COLOR.hard   },
           ].map(({ label, value, color }) => (
             <div key={label} style={{ background: 'var(--void-02)', padding: '24px 20px' }}>
-              <div style={{
-                fontFamily: 'var(--font-body)', fontSize: '9px',
-                letterSpacing: '0.16em', textTransform: 'uppercase',
-                color: 'var(--ink-tertiary)', marginBottom: '10px',
-              }}>{label}</div>
-              <div style={{
-                fontFamily: 'var(--font-accent)',
-                fontSize: 'clamp(28px,4vw,44px)',
-                fontWeight: 900, letterSpacing: '-0.03em',
-                color, lineHeight: 1,
-              }}>{value}</div>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', marginBottom: '10px' }}>{label}</div>
+              <div style={{ fontFamily: 'var(--font-accent)', fontSize: 'clamp(28px,4vw,44px)', fontWeight: 900, letterSpacing: '-0.03em', color, lineHeight: 1 }}>{value}</div>
             </div>
           ))}
         </motion.div>
@@ -182,26 +180,18 @@ export default function DashboardPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.18, duration: 0.45 }}
-          style={{
-            display: 'grid', gridTemplateColumns: '1fr 1fr',
-            gap: '3px', marginBottom: '48px',
-            background: 'var(--void-05)', border: '1px solid var(--void-05)',
-          }}
+          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px', marginBottom: '48px', background: 'var(--void-05)', border: '1px solid var(--void-05)' }}
         >
           {[
-            { href: '/learn',        label: 'Start Learning', sub: 'Pick a difficulty and pull blocks',             accent: '#7C3AED', icon: '⬡' },
-            { href: '/leaderboard',  label: 'Leaderboard',    sub: 'See how you rank globally',                     accent: '#FACC15', icon: '◆' },
-            { href: '/certificate',  label: 'Certificates',   sub: 'View and mint your NFT certs',                  accent: '#9D6FFF', icon: '◈' },
-            { href: '#',             label: 'Elite Mode',     sub: 'Slang Jenga — complete easy first (coming soon)', accent: 'var(--ink-tertiary)', icon: '◇' },
+            { href: '/learn',       label: 'Start Learning', sub: 'Pick a difficulty and pull blocks',              accent: '#7C3AED',              icon: '⬡' },
+            { href: '/leaderboard', label: 'Leaderboard',    sub: 'See how you rank globally',                      accent: '#FACC15',              icon: '◆' },
+            { href: '/certificate', label: 'Certificates',   sub: 'View and mint your NFT certs',                   accent: '#9D6FFF',              icon: '◈' },
+            { href: '#',            label: 'Elite Mode',     sub: 'Slang Jenga — complete easy first (coming soon)', accent: 'var(--ink-tertiary)', icon: '◇' },
           ].map(({ href, label, sub, accent, icon }) => (
             <Link key={label} href={href} style={{ textDecoration: 'none', display: 'block' }}>
               <motion.div
                 whileHover={{ background: 'var(--void-03)' }}
-                style={{
-                  background: 'var(--void-02)', padding: '28px 24px',
-                  cursor: 'pointer', transition: 'background 0.2s',
-                  height: '100%', borderBottom: '2px solid transparent',
-                }}
+                style={{ background: 'var(--void-02)', padding: '28px 24px', cursor: 'pointer', transition: 'background 0.2s', height: '100%', borderBottom: '2px solid transparent' }}
                 onMouseEnter={e => (e.currentTarget.style.borderBottomColor = accent)}
                 onMouseLeave={e => (e.currentTarget.style.borderBottomColor = 'transparent')}
               >
@@ -219,11 +209,9 @@ export default function DashboardPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.26, duration: 0.45 }}
         >
-          <div style={{
-            fontFamily: 'var(--font-body)', fontSize: '9px',
-            letterSpacing: '0.2em', textTransform: 'uppercase',
-            color: 'var(--ink-tertiary)', marginBottom: '16px',
-          }}>Recent Progress</div>
+          <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', marginBottom: '16px' }}>
+            Recent Progress
+          </div>
 
           {progress.length === 0 ? (
             <div style={{ padding: '32px', textAlign: 'center', border: '1px solid var(--void-05)', background: 'var(--void-02)' }}>
@@ -235,12 +223,7 @@ export default function DashboardPage() {
           ) : (
             <div style={{ border: '1px solid var(--void-05)', overflow: 'hidden' }}>
               {progress.slice(0, 6).map((p, i) => (
-                <div key={p.id} style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '14px 20px',
-                  background: i % 2 === 0 ? 'var(--void-02)' : 'var(--void-01)',
-                  borderBottom: i < 5 ? '1px solid var(--void-05)' : 'none',
-                }}>
+                <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', background: i % 2 === 0 ? 'var(--void-02)' : 'var(--void-01)', borderBottom: i < 5 ? '1px solid var(--void-05)' : 'none' }}>
                   <div>
                     <div style={{ fontFamily: 'var(--font-body)', fontSize: '11px', color: 'var(--ink-primary)', marginBottom: '2px' }}>{p.topic_id}</div>
                     <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.12em', textTransform: 'uppercase', color: DIFF_COLOR[p.difficulty] ?? 'var(--ink-tertiary)' }}>{p.difficulty}</div>
@@ -253,6 +236,21 @@ export default function DashboardPage() {
               ))}
             </div>
           )}
+        </motion.div>
+
+        {/* Logout */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.35 }}
+          style={{ marginTop: '48px', display: 'flex', justifyContent: 'flex-end' }}
+        >
+          <button
+            onClick={() => logout().then(() => router.push('/login'))}
+            style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', background: 'none', border: 'none', cursor: 'pointer', padding: '8px 0' }}
+          >
+            Sign out →
+          </button>
         </motion.div>
       </div>
     </div>

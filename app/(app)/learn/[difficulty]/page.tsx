@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useCallback, use } from 'react';
+import { useState, useCallback, use, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { usePrivy } from '@privy-io/react-auth';
 import { easyWords }   from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
 import { hardWords }   from '@/lib/words/hard';
@@ -45,6 +46,7 @@ export default function GamePage({
   params: Promise<{ difficulty: string }>;
 }) {
   const { difficulty } = use(params);
+  const { getAccessToken } = usePrivy();
   const words       = getWords(difficulty);
   const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
   const minPulls    = MIN_PULLS[difficulty] ?? 10;
@@ -58,6 +60,66 @@ export default function GamePage({
   const [totalCorrect,  setTotalCorrect]  = useState(0);
   const [pulledCount,   setPulledCount]   = useState(0);
   const [gameResult,    setGameResult]    = useState<GameResult | null>(null);
+  const [sessionId,     setSessionId]     = useState<string | null>(null);
+
+  const authFetch = useCallback(async (url: string, options: RequestInit = {}) => {
+    const token = await getAccessToken();
+    return fetch(url, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+        ...(options.headers ?? {}),
+      },
+    });
+  }, [getAccessToken]);
+
+  useEffect(() => {
+    async function init() {
+      try {
+        const res  = await authFetch('/api/session', {
+          method: 'POST',
+          body: JSON.stringify({ difficulty }),
+        });
+        const data = await res.json();
+        if (data.session) {
+          setSessionId(data.session.id);
+          if (data.resumed) {
+            setLives(data.session.lives);
+            setStability(data.session.stability);
+          }
+        }
+      } catch (e) { console.error('initSession:', e); }
+    }
+    init();
+  }, []);
+
+  const updateSession = useCallback(async (patch: object) => {
+    if (!sessionId) return;
+    try {
+      await authFetch(`/api/session/${sessionId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(patch),
+      });
+    } catch (e) { console.error('updateSession:', e); }
+  }, [sessionId, authFetch]);
+
+  const saveAttempt = useCallback(async (word: Word, correct: number, passed: boolean) => {
+    if (!sessionId) return;
+    try {
+      await authFetch(`/api/session/${sessionId}/attempt`, {
+        method: 'POST',
+        body: JSON.stringify({
+          topic_id:   word.id,
+          difficulty,
+          answers:    {},
+          score:      correct,
+          passed,
+          time_taken: 0,
+        }),
+      });
+    } catch (e) { console.error('saveAttempt:', e); }
+  }, [sessionId, difficulty, authFetch]);
 
   const isBlockDangerous = useCallback(
     (blockId: string) => {
@@ -81,7 +143,7 @@ export default function GamePage({
   );
 
   const handleQuizComplete = useCallback(
-    (correct: number, total: number) => {
+    async (correct: number, total: number) => {
       const damage         = STABILITY_DAMAGE[correct] ?? 0;
       const dangerous      = activeBlockId ? isBlockDangerous(activeBlockId) : false;
       const totalDamage    = damage + (dangerous ? DANGEROUS_BONUS : 0);
@@ -89,6 +151,12 @@ export default function GamePage({
       const newLives       = correct === 0 ? lives - 1 : lives;
       const newCorrect     = totalCorrect + correct;
       const newPulledCount = pulledCount + 1;
+      const passed         = correct >= 4;
+
+      const updatedWordsSeen = [
+        ...blocks.filter(b => b.isPulled).map(b => b.word.id),
+        activeBlockId ?? '',
+      ];
 
       setBlocks(prev =>
         prev.map(b => b.id === activeBlockId ? { ...b, isPulled: true } : b)
@@ -98,7 +166,19 @@ export default function GamePage({
       setTotalCorrect(newCorrect);
       setPulledCount(newPulledCount);
 
+      if (activeWord) {
+        await saveAttempt(activeWord, correct, passed);
+      }
+
       if (newStability <= 0 || newLives <= 0) {
+        await updateSession({
+          lives:      newLives,
+          stability:  newStability,
+          score:      newCorrect,
+          words_seen: updatedWordsSeen,
+          status:     'failed',
+          ended_at:   new Date().toISOString(),
+        });
         setGameResult({
           survived:     false,
           pulledCount:  newPulledCount,
@@ -110,6 +190,14 @@ export default function GamePage({
       }
 
       if (newPulledCount >= minPulls) {
+        await updateSession({
+          lives:      newLives,
+          stability:  newStability,
+          score:      newCorrect,
+          words_seen: updatedWordsSeen,
+          status:     'completed',
+          ended_at:   new Date().toISOString(),
+        });
         setGameResult({
           survived:     true,
           pulledCount:  newPulledCount,
@@ -120,14 +208,30 @@ export default function GamePage({
         return;
       }
 
+      await updateSession({
+        lives:      newLives,
+        stability:  newStability,
+        score:      newCorrect,
+        words_seen: updatedWordsSeen,
+      });
+
       setActiveBlockId(null);
       setActiveWord(null);
       setPhase('idle');
     },
-    [activeBlockId, stability, lives, totalCorrect, pulledCount, blocks, isBlockDangerous, minPulls]
+    [activeBlockId, activeWord, stability, lives, totalCorrect, pulledCount, blocks, isBlockDangerous, minPulls, saveAttempt, updateSession]
   );
 
-  const handleReplay = useCallback(() => {
+  const handleReplay = useCallback(async () => {
+    try {
+      const res  = await authFetch('/api/session', {
+        method: 'POST',
+        body: JSON.stringify({ difficulty }),
+      });
+      const data = await res.json();
+      if (data.session) setSessionId(data.session.id);
+    } catch (e) { console.error('replaySession:', e); }
+
     setBlocks(buildTower(words));
     setStability(100);
     setLives(3);
@@ -137,7 +241,7 @@ export default function GamePage({
     setTotalCorrect(0);
     setPulledCount(0);
     setGameResult(null);
-  }, [words]);
+  }, [words, difficulty, authFetch]);
 
   const remaining    = blocks.length - pulledCount;
   const survivedGame = gameResult?.survived ?? false;
