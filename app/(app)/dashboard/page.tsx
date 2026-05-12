@@ -7,33 +7,54 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { AppNav, Loader } from '@/components/AppShell';
 import ProfileSetup from '@/components/profile/ProfileSetup';
+import { easyWords }   from '@/lib/words/easy';
+import { mediumWords } from '@/lib/words/medium';
+import { hardWords }   from '@/lib/words/hard';
+import type { Word } from '@/lib/words/types';
 
 interface Progress {
   id: string; difficulty: string;
   topic_id: string; status: string; quiz_score: number | null;
 }
 
+interface ActiveSession {
+  id: string; difficulty: string;
+  lives: number; stability: number; score: number;
+}
+
 const DIFF_COLOR: Record<string, string> = {
   easy: '#9D6FFF', medium: '#FACC15', hard: '#FF3B5C',
 };
 
+const allWords: Word[] = [
+  ...(easyWords as unknown as Word[]),
+  ...(mediumWords as unknown as Word[]),
+  ...(hardWords as unknown as Word[]),
+];
+
+function resolveTopicName(topicId: string): string {
+  const word = allWords.find(w => w.id === topicId);
+  return word?.term ?? topicId;
+}
+
 export default function DashboardPage() {
   const { user, loading, privyUser } = useUser();
-  const { logout } = usePrivy();
+  const { logout, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
   const router = useRouter();
-  const [progress, setProgress] = useState<Progress[]>([]);
-  const [stats, setStats]       = useState({ easy: 0, medium: 0, hard: 0 });
+  const [progress,       setProgress]       = useState<Progress[]>([]);
+  const [stats,          setStats]          = useState({ easy: 0, medium: 0, hard: 0 });
+  const [activeSession,  setActiveSession]  = useState<ActiveSession | null>(null);
 
-  const wallet = wallets[0];
+  const wallet        = wallets[0];
   const walletAddress = wallet?.address;
-  const shortWallet = walletAddress
+  const shortWallet   = walletAddress
     ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`
     : null;
 
   useEffect(() => {
     if (!loading && !user) { router.push('/login'); return; }
-    if (user) fetchProgress();
+    if (user) { fetchProgress(); fetchActiveSession(); }
   }, [user, loading]);
 
   const fetchProgress = async () => {
@@ -47,6 +68,19 @@ export default function DashboardPage() {
           if (p.status === 'passed') c[p.difficulty as keyof typeof c]++;
         });
         setStats(c);
+      }
+    } catch {}
+  };
+
+  const fetchActiveSession = async () => {
+    try {
+      const token = await getAccessToken();
+      const r = await fetch('/api/session/active', {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.session) setActiveSession(d.session);
       }
     } catch {}
   };
@@ -119,19 +153,12 @@ export default function DashboardPage() {
               <span style={{ color: '#FACC15' }}>.</span>
             </h1>
 
-            {/* Wallet pill */}
             {walletAddress && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '8px',
-                  padding: '10px 16px',
-                  background: 'var(--void-02)',
-                  border: '1px solid var(--void-05)',
-                  marginBottom: '4px',
-                }}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: 'var(--void-02)', border: '1px solid var(--void-05)', marginBottom: '4px' }}
               >
                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00FF9D', flexShrink: 0 }} />
                 <div>
@@ -142,18 +169,51 @@ export default function DashboardPage() {
                     {shortWallet}
                   </div>
                 </div>
-                <a
-                  href={`https://basescan.org/address/${walletAddress}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '8px', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9D6FFF', textDecoration: 'none', marginLeft: '4px' }}
-                >
+                <a href={`https://basescan.org/address/${walletAddress}`} target="_blank" rel="noopener noreferrer"
+                  style={{ fontFamily: 'var(--font-body)', fontSize: '8px', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9D6FFF', textDecoration: 'none', marginLeft: '4px' }}>
                   ↗
                 </a>
               </motion.div>
             )}
           </div>
         </motion.div>
+
+        {/* Resume session banner */}
+        {activeSession && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            style={{
+              marginBottom: '24px',
+              padding: '16px 20px',
+              background: 'rgba(157,111,255,0.08)',
+              border: '1px solid rgba(157,111,255,0.28)',
+              display: 'flex', alignItems: 'center',
+              justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px',
+            }}
+          >
+            <div>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '8px', letterSpacing: '0.16em', textTransform: 'uppercase', color: '#9D6FFF', marginBottom: '4px' }}>
+                ⚡ Session in progress
+              </div>
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 600, letterSpacing: '-0.01em', color: 'var(--ink-primary)' }}>
+                {activeSession.difficulty.charAt(0).toUpperCase() + activeSession.difficulty.slice(1)} — {activeSession.lives} {activeSession.lives === 1 ? 'life' : 'lives'} left · {activeSession.stability}% stability
+              </div>
+            </div>
+            <Link
+              href={`/learn/${activeSession.difficulty}`}
+              style={{
+                flexShrink: 0, padding: '10px 20px',
+                background: '#9D6FFF', color: '#050508',
+                fontFamily: 'var(--font-display)', fontSize: '13px',
+                fontWeight: 600, letterSpacing: '-0.01em',
+                textDecoration: 'none',
+              }}
+            >
+              Continue →
+            </Link>
+          </motion.div>
+        )}
 
         {/* Stats row */}
         <motion.div
@@ -183,10 +243,10 @@ export default function DashboardPage() {
           style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px', marginBottom: '48px', background: 'var(--void-05)', border: '1px solid var(--void-05)' }}
         >
           {[
-            { href: '/learn',       label: 'Start Learning', sub: 'Pick a difficulty and pull blocks',              accent: '#7C3AED',              icon: '⬡' },
-            { href: '/leaderboard', label: 'Leaderboard',    sub: 'See how you rank globally',                      accent: '#FACC15',              icon: '◆' },
-            { href: '/certificate', label: 'Certificates',   sub: 'View and mint your NFT certs',                   accent: '#9D6FFF',              icon: '◈' },
-            { href: '#',            label: 'Elite Mode',     sub: 'Slang Jenga — complete easy first (coming soon)', accent: 'var(--ink-tertiary)', icon: '◇' },
+            { href: '/learn',       label: 'Start Learning', sub: 'Pick a difficulty and pull blocks',         accent: '#7C3AED', icon: '⬡' },
+            { href: '/leaderboard', label: 'Leaderboard',    sub: 'See how you rank globally',                 accent: '#FACC15', icon: '◆' },
+            { href: '/certificate', label: 'Certificates',   sub: 'View and mint your NFT certs',              accent: '#9D6FFF', icon: '◈' },
+            { href: '/elite',       label: 'Elite Mode',     sub: 'Slang Jenga — prove you speak degen',       accent: '#FF3B5C', icon: '◇' },
           ].map(({ href, label, sub, accent, icon }) => (
             <Link key={label} href={href} style={{ textDecoration: 'none', display: 'block' }}>
               <motion.div
@@ -225,11 +285,13 @@ export default function DashboardPage() {
               {progress.slice(0, 6).map((p, i) => (
                 <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 20px', background: i % 2 === 0 ? 'var(--void-02)' : 'var(--void-01)', borderBottom: i < 5 ? '1px solid var(--void-05)' : 'none' }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-body)', fontSize: '11px', color: 'var(--ink-primary)', marginBottom: '2px' }}>{p.topic_id}</div>
+                    <div style={{ fontFamily: 'var(--font-body)', fontSize: '11px', color: 'var(--ink-primary)', marginBottom: '2px' }}>
+                      {resolveTopicName(p.topic_id)}
+                    </div>
                     <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.12em', textTransform: 'uppercase', color: DIFF_COLOR[p.difficulty] ?? 'var(--ink-tertiary)' }}>{p.difficulty}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-accent)', fontSize: '14px', fontWeight: 700, color: '#FACC15' }}>{p.quiz_score ?? '—'}/5</div>
+                    <div style={{ fontFamily: 'var(--font-accent)', fontSize: '14px', fontWeight: 700, color: '#FACC15' }}>{p.quiz_score ?? '—'}/4</div>
                     <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.1em', textTransform: 'uppercase', color: p.status === 'passed' ? '#9D6FFF' : 'var(--ink-tertiary)' }}>{p.status}</div>
                   </div>
                 </div>

@@ -29,9 +29,12 @@ const DIFF_COLOR: Record<string, string> = {
 };
 
 function getWords(difficulty: string): Word[] {
-  if (difficulty === 'medium') return mediumWords as unknown as Word[];
-  if (difficulty === 'hard')   return hardWords   as unknown as Word[];
-  return easyWords;
+  const pool = difficulty === 'medium'
+    ? mediumWords as unknown as Word[]
+    : difficulty === 'hard'
+      ? hardWords as unknown as Word[]
+      : easyWords;
+  return [...pool].sort(() => Math.random() - 0.5).slice(0, 18);
 }
 
 interface GameResult {
@@ -47,13 +50,14 @@ export default function GamePage({
 }) {
   const { difficulty } = use(params);
   const { getAccessToken } = usePrivy();
-  const words       = getWords(difficulty);
   const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
   const minPulls    = MIN_PULLS[difficulty] ?? 10;
 
-  const sessionStartRef = useRef<number>(Date.now());
+  const sessionStartRef     = useRef<number>(Date.now());
+  const leaderboardSavedRef = useRef(false);
+  const wordsRef            = useRef<Word[]>(getWords(difficulty));
 
-  const [blocks,        setBlocks]        = useState<TowerBlock[]>(() => buildTower(words));
+  const [blocks,        setBlocks]        = useState<TowerBlock[]>(() => buildTower(wordsRef.current));
   const [stability,     setStability]     = useState(100);
   const [lives,         setLives]         = useState(3);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
@@ -124,6 +128,8 @@ export default function GamePage({
   }, [sessionId, difficulty, authFetch]);
 
   const saveLeaderboard = useCallback(async (score: number) => {
+    if (leaderboardSavedRef.current) return;
+    leaderboardSavedRef.current = true;
     try {
       const elapsed = Math.floor((Date.now() - sessionStartRef.current) / 1000);
       await authFetch('/api/leaderboard', {
@@ -135,7 +141,10 @@ export default function GamePage({
           timeTaken: elapsed,
         }),
       });
-    } catch (e) { console.error('saveLeaderboard:', e); }
+    } catch (e) {
+      leaderboardSavedRef.current = false;
+      console.error('saveLeaderboard:', e);
+    }
   }, [difficulty, authFetch]);
 
   const isBlockDangerous = useCallback(
@@ -191,6 +200,7 @@ export default function GamePage({
           score: newCorrect, words_seen: updatedWordsSeen,
           status: 'failed', ended_at: new Date().toISOString(),
         });
+        if (newPulledCount >= minPulls) await saveLeaderboard(newCorrect);
         setGameResult({ survived: false, pulledCount: newPulledCount, totalCorrect: newCorrect });
         setPhase('result');
         setActiveBlockId(null);
@@ -223,7 +233,10 @@ export default function GamePage({
   );
 
   const handleReplay = useCallback(async () => {
-    sessionStartRef.current = Date.now();
+    sessionStartRef.current     = Date.now();
+    leaderboardSavedRef.current = false;
+    wordsRef.current            = getWords(difficulty);
+
     try {
       const res  = await authFetch('/api/session', {
         method: 'POST',
@@ -233,7 +246,7 @@ export default function GamePage({
       if (data.session) setSessionId(data.session.id);
     } catch (e) { console.error('replaySession:', e); }
 
-    setBlocks(buildTower(words));
+    setBlocks(buildTower(wordsRef.current));
     setStability(100);
     setLives(3);
     setActiveBlockId(null);
@@ -242,12 +255,12 @@ export default function GamePage({
     setTotalCorrect(0);
     setPulledCount(0);
     setGameResult(null);
-  }, [words, difficulty, authFetch]);
+  }, [difficulty, authFetch]);
 
   const remaining    = blocks.length - pulledCount;
   const survivedGame = gameResult?.survived ?? false;
   const isVictory    = survivedGame && (gameResult?.pulledCount ?? 0) >= minPulls;
-  const certUnlocked = pulledCount >= minPulls && phase !== 'result';
+  const certUnlocked = pulledCount >= minPulls && phase === 'idle';
 
   return (
     <div style={{
@@ -257,8 +270,7 @@ export default function GamePage({
 
       <div style={{
         position: 'sticky', top: 0, zIndex: 50,
-        background: 'rgba(5,5,8,0.95)',
-        backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)',
+        background: 'rgba(5,5,8,0.98)',
         borderBottom: '1px solid var(--void-05)',
         padding: '0 clamp(12px,4vw,48px)',
       }}>
@@ -350,9 +362,7 @@ export default function GamePage({
             style={{
               position: 'fixed', inset: 0, zIndex: 60,
               display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-              background: 'rgba(2,2,5,0.78)',
-              backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)',
-              padding: '0',
+              background: 'rgba(2,2,5,0.92)', padding: '0',
             }}
           >
             <div style={{
@@ -365,7 +375,12 @@ export default function GamePage({
                   <TopicCard key="topic" word={activeWord} onContinue={() => setPhase('quiz')} />
                 )}
                 {phase === 'quiz' && activeWord && (
-                  <QuizPanel key="quiz" word={activeWord} allWords={words} onComplete={handleQuizComplete} />
+                  <QuizPanel
+                    key="quiz"
+                    word={activeWord}
+                    allWords={wordsRef.current}
+                    onComplete={handleQuizComplete}
+                  />
                 )}
                 {phase === 'result' && gameResult && (
                   <ResultScreen
