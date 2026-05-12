@@ -59,26 +59,37 @@ export default function ProfileSetup({
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ type: 'spring', damping: 22, stiffness: 180 }}
-      className="w-full max-w-md rounded-2xl bg-[#0D0D14] border border-purple-500/20 overflow-hidden shadow-[0_0_48px_rgba(124,58,237,0.12)]"
-    >
+    <div style={{
+      width: '100%', maxWidth: '420px',
+      background: '#0D0D14',
+      border: '1px solid rgba(124,58,237,0.2)',
+      overflow: 'hidden',
+    }}>
       {/* Header */}
-      <div className="px-6 pt-6 pb-4 border-b border-white/[0.05]">
-        <p className="text-[11px] font-mono text-white/25 uppercase tracking-widest mb-1">
-          PROFILE SETUP
+      <div style={{
+        padding: '24px 24px 20px',
+        borderBottom: '1px solid rgba(255,255,255,0.05)',
+      }}>
+        <p style={{
+          fontFamily: 'var(--font-body)', fontSize: '9px',
+          letterSpacing: '0.2em', textTransform: 'uppercase',
+          color: 'rgba(255,255,255,0.25)', marginBottom: '6px',
+        }}>
+          Profile Setup
         </p>
-        <h2 className="font-display text-2xl font-bold text-white tracking-tight">
+        <h2 style={{
+          fontFamily: 'var(--font-display)', fontSize: '22px',
+          fontWeight: 700, letterSpacing: '-0.03em',
+          color: 'var(--ink-primary)', margin: 0,
+        }}>
           Claim your identity
         </h2>
       </div>
 
-      <div className="px-6 py-6 space-y-6">
+      <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
 
-        {/* Avatar */}
-        <div className="flex items-center gap-4">
+        {/* Avatar preview */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <Avatar
             name={previewName}
             src={avatarUrl.trim() || undefined}
@@ -86,9 +97,15 @@ export default function ProfileSetup({
             dot="online"
           />
           <div>
-            <p className="text-white font-semibold">{previewName}</p>
+            <p style={{
+              fontFamily: 'var(--font-display)', fontSize: '15px',
+              fontWeight: 600, color: 'var(--ink-primary)', margin: 0,
+            }}>{previewName}</p>
             {walletAddress && (
-              <p className="text-[11px] font-mono text-white/30 mt-0.5">
+              <p style={{
+                fontFamily: 'var(--font-body)', fontSize: '10px',
+                color: 'rgba(255,255,255,0.25)', marginTop: '2px',
+              }}>
                 {shortenAddress(walletAddress)}
               </p>
             )}
@@ -97,11 +114,18 @@ export default function ProfileSetup({
 
         {/* Username */}
         <div>
-          <div className="flex justify-between items-center mb-1.5">
-            <label className="text-[11px] font-mono uppercase tracking-widest text-white/40">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <label style={{
+              fontFamily: 'var(--font-body)', fontSize: '9px',
+              letterSpacing: '0.16em', textTransform: 'uppercase',
+              color: 'rgba(255,255,255,0.4)',
+            }}>
               Username
             </label>
-            <span className={`text-xs font-mono ${charLeft <= 3 ? 'text-yellow-400' : 'text-white/30'}`}>
+            <span style={{
+              fontFamily: 'var(--font-body)', fontSize: '10px',
+              color: charLeft <= 3 ? '#FACC15' : 'rgba(255,255,255,0.2)',
+            }}>
               {charLeft} left
             </span>
           </div>
@@ -110,16 +134,32 @@ export default function ProfileSetup({
             value={username}
             onChange={(e) => handleUsernameChange(e.target.value)}
             placeholder="satoshi_nakamoto"
-            className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30 outline-none transition-all"
+            autoComplete="off"
+            spellCheck={false}
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              background: 'rgba(255,255,255,0.03)',
+              border: `1px solid ${trimmed && !isValid ? 'rgba(239,68,68,0.4)' : 'rgba(255,255,255,0.08)'}`,
+              color: '#ffffff',
+              fontFamily: 'var(--font-body)',
+              fontSize: '14px',
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
           />
           <AnimatePresence>
             {trimmed && !isValid && (
               <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="mt-1.5 text-xs text-red-400"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                style={{
+                  fontFamily: 'var(--font-body)', fontSize: '11px',
+                  color: 'rgba(239,68,68,0.8)', marginTop: '6px',
+                }}
               >
-                2–20 characters • letters, numbers, _, ., - only
+                2–20 characters · letters, numbers, _ . - only
               </motion.p>
             )}
           </AnimatePresence>
@@ -127,24 +167,44 @@ export default function ProfileSetup({
 
         {/* Avatar URL */}
         <div>
-          <label className="text-[11px] font-mono uppercase tracking-widest text-white/40 mb-1.5 block">
-            Avatar URL <span className="text-white/20">(optional)</span>
+          <label style={{
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.16em', textTransform: 'uppercase',
+            color: 'rgba(255,255,255,0.4)', display: 'block', marginBottom: '8px',
+          }}>
+            Avatar URL <span style={{ color: 'rgba(255,255,255,0.2)' }}>(optional)</span>
           </label>
           <input
             type="url"
             value={avatarUrl}
-            onChange={(e) => setAvatarUrl(e.target.value)}
-            placeholder="https://..."
-            className="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-white placeholder:text-white/30 focus:border-purple-500 focus:ring-1 focus:ring-purple-500/30 outline-none transition-all"
+            onChange={(e) => { setAvatarUrl(e.target.value); setSaved(false); }}
+            placeholder="https://…"
+            autoComplete="off"
+            style={{
+              width: '100%',
+              padding: '12px 14px',
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.08)',
+              color: '#ffffff',
+              fontFamily: 'var(--font-body)',
+              fontSize: '14px',
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
           />
         </div>
 
+        {/* Error */}
         <AnimatePresence>
           {error && (
             <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-red-400 text-sm px-1"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              style={{
+                fontFamily: 'var(--font-body)', fontSize: '12px',
+                color: '#f87171', margin: 0,
+              }}
             >
               {error}
             </motion.p>
@@ -153,34 +213,63 @@ export default function ProfileSetup({
       </div>
 
       {/* Save Button */}
-      <div className="px-6 pb-6">
-        <motion.button
-          whileTap={isValid && !saving ? { scale: 0.97 } : undefined}
+      <div style={{ padding: '0 24px 24px' }}>
+        <button
           onClick={handleSave}
           disabled={!isValid || saving}
-          className="w-full py-4 rounded-2xl font-semibold text-base tracking-[-0.01em] transition-all duration-200
-            disabled:opacity-50 disabled:cursor-not-allowed
-            bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400
-            text-white shadow-lg shadow-purple-500/30"
+          style={{
+            width: '100%',
+            padding: '15px',
+            background: saved
+              ? 'rgba(34,197,94,0.15)'
+              : !isValid || saving
+              ? 'rgba(124,58,237,0.4)'
+              : '#7C3AED',
+            color: saved ? '#4ade80' : '#ffffff',
+            fontFamily: 'var(--font-display)',
+            fontSize: '14px',
+            fontWeight: 600,
+            letterSpacing: '-0.01em',
+            border: saved ? '1px solid rgba(34,197,94,0.3)' : 'none',
+            cursor: !isValid || saving ? 'not-allowed' : 'pointer',
+            transition: 'background 0.2s, opacity 0.2s',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+          }}
         >
           <AnimatePresence mode="wait">
             {saving ? (
-              <motion.span key="saving" className="flex items-center justify-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Saving Profile...
+              <motion.span
+                key="saving"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+              >
+                <motion.span
+                  animate={{ rotate: 360 }}
+                  transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }}
+                  style={{
+                    display: 'block', width: '14px', height: '14px',
+                    borderRadius: '50%',
+                    border: '2px solid rgba(255,255,255,0.3)',
+                    borderTopColor: '#ffffff',
+                  }}
+                />
+                Saving…
               </motion.span>
             ) : saved ? (
-              <motion.span key="saved">
-                ✓ Profile Saved Successfully
+              <motion.span key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                ✓ Profile Saved
               </motion.span>
             ) : (
-              <motion.span key="idle">
+              <motion.span key="idle" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 Save Profile
               </motion.span>
             )}
           </AnimatePresence>
-        </motion.button>
+        </button>
       </div>
-    </motion.div>
+    </div>
   );
 }
