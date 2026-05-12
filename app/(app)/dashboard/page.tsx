@@ -246,7 +246,7 @@ export default function DashboardPage() {
             { href: '/learn',       label: 'Start Learning', sub: 'Pick a difficulty and pull blocks',         accent: '#7C3AED', icon: '⬡' },
             { href: '/leaderboard', label: 'Leaderboard',    sub: 'See how you rank globally',                 accent: '#FACC15', icon: '◆' },
             { href: '/certificate', label: 'Certificates',   sub: 'View and mint your NFT certs',              accent: '#9D6FFF', icon: '◈' },
-            { href: '/elite',       label: 'Elite Mode',     sub: 'Slang Jenga — prove you speak degen',       accent: '#FF3B5C', icon: '◇' },
+            { href: '/learn/elite',       label: 'Elite Mode',     sub: 'Slang Jenga — prove you speak degen',       accent: '#FF3B5C', icon: '◇' },
           ].map(({ href, label, sub, accent, icon }) => (
             <Link key={label} href={href} style={{ textDecoration: 'none', display: 'block' }}>
               <motion.div
