@@ -1,4 +1,5 @@
 'use client';
+
 import { useUser } from '@/hooks/useUser';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
@@ -40,9 +41,11 @@ export default function LearnPage() {
 
   useEffect(() => {
     if (!loading && !user) router.push('/login');
-  }, [user, loading]);
+  }, [user, loading, router]);
 
   if (loading) return <Loader />;
+
+  const isGenericUsername = user?.username?.startsWith('anon_');
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--void-01)' }}>
@@ -52,6 +55,40 @@ export default function LearnPage() {
         maxWidth: '1100px', margin: '0 auto',
         padding: 'clamp(40px,6vh,72px) clamp(20px,4vw,56px)',
       }}>
+
+        {/* Username Setup Banner */}
+        {isGenericUsername && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            style={{
+              background: '#FACC15',
+              color: '#050508',
+              padding: '16px 24px',
+              borderRadius: '12px',
+              marginBottom: '40px',
+              textAlign: 'center',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '12px',
+            }}
+          >
+            👋 Set your username in{' '}
+            <Link 
+              href="/dashboard" 
+              style={{ 
+                color: '#050508', 
+                textDecoration: 'underline', 
+                fontWeight: 700 
+              }}
+            >
+              Dashboard
+            </Link>{' '}
+            to appear on the leaderboard
+          </motion.div>
+        )}
 
         {/* Header */}
         <motion.div
