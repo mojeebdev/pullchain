@@ -1,4 +1,5 @@
 'use client';
+
 import { useUser } from '@/hooks/useUser';
 import { usePrivy, useWallets } from '@privy-io/react-auth';
 import { useRouter } from 'next/navigation';
@@ -7,10 +8,13 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { AppNav, Loader } from '@/components/AppShell';
 import ProfileSetup from '@/components/profile/ProfileSetup';
-import { easyWords }   from '@/lib/words/easy';
+import { easyWords } from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
-import { hardWords }   from '@/lib/words/hard';
+import { hardWords } from '@/lib/words/hard';
 import type { Word } from '@/lib/words/types';
+
+
+export const dynamic = 'force-dynamic';
 
 interface Progress {
   id: string; difficulty: string;
@@ -42,19 +46,26 @@ export default function DashboardPage() {
   const { logout, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
   const router = useRouter();
-  const [progress,       setProgress]       = useState<Progress[]>([]);
-  const [stats,          setStats]          = useState({ easy: 0, medium: 0, hard: 0 });
-  const [activeSession,  setActiveSession]  = useState<ActiveSession | null>(null);
 
-  const wallet        = wallets[0];
+  const [progress, setProgress] = useState<Progress[]>([]);
+  const [stats, setStats] = useState({ easy: 0, medium: 0, hard: 0 });
+  const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
+
+  const wallet = wallets[0];
   const walletAddress = wallet?.address;
-  const shortWallet   = walletAddress
+  const shortWallet = walletAddress
     ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`
     : null;
 
   useEffect(() => {
-    if (!loading && !user) { router.push('/login'); return; }
-    if (user) { fetchProgress(); fetchActiveSession(); }
+    if (!loading && !user) {
+      router.push('/login');
+      return;
+    }
+    if (user) {
+      fetchProgress();
+      fetchActiveSession();
+    }
   }, [user, loading]);
 
   const fetchProgress = async () => {
@@ -69,7 +80,9 @@ export default function DashboardPage() {
         });
         setStats(c);
       }
-    } catch {}
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const fetchActiveSession = async () => {
@@ -82,7 +95,9 @@ export default function DashboardPage() {
         const d = await r.json();
         if (d.session) setActiveSession(d.session);
       }
-    } catch {}
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   if (loading) return <Loader />;
@@ -106,6 +121,7 @@ export default function DashboardPage() {
             </h1>
             <ProfileSetup
               walletAddress={user?.wallet ?? undefined}
+              userEmail={privyUser?.email?.address}
               initialUsername=""
               onSave={async ({ username }) => {
                 const res = await fetch('/api/auth/sync', {
@@ -113,8 +129,8 @@ export default function DashboardPage() {
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     privyId: privyUser?.id,
-                    wallet:  privyUser?.wallet?.address,
-                    email:   privyUser?.email?.address,
+                    wallet: privyUser?.wallet?.address,
+                    email: privyUser?.email?.address,
                     username,
                   }),
                 });
@@ -224,9 +240,9 @@ export default function DashboardPage() {
         >
           {[
             { label: 'Total Passed', value: totalPassed, color: 'var(--ink-primary)' },
-            { label: 'Easy',   value: stats.easy,   color: DIFF_COLOR.easy   },
+            { label: 'Easy', value: stats.easy, color: DIFF_COLOR.easy },
             { label: 'Medium', value: stats.medium, color: DIFF_COLOR.medium },
-            { label: 'Hard',   value: stats.hard,   color: DIFF_COLOR.hard   },
+            { label: 'Hard', value: stats.hard, color: DIFF_COLOR.hard },
           ].map(({ label, value, color }) => (
             <div key={label} style={{ background: 'var(--void-02)', padding: '24px 20px' }}>
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', marginBottom: '10px' }}>{label}</div>
@@ -243,10 +259,10 @@ export default function DashboardPage() {
           style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px', marginBottom: '48px', background: 'var(--void-05)', border: '1px solid var(--void-05)' }}
         >
           {[
-            { href: '/learn',       label: 'Start Learning', sub: 'Pick a difficulty and pull blocks',         accent: '#7C3AED', icon: '⬡' },
-            { href: '/leaderboard', label: 'Leaderboard',    sub: 'See how you rank globally',                 accent: '#FACC15', icon: '◆' },
-            { href: '/certificate', label: 'Certificates',   sub: 'View and mint your NFT certs',              accent: '#9D6FFF', icon: '◈' },
-            { href: '/learn/elite',       label: 'Elite Mode',     sub: 'Slang Jenga — prove you speak degen',       accent: '#FF3B5C', icon: '◇' },
+            { href: '/learn', label: 'Start Learning', sub: 'Pick a difficulty and pull blocks', accent: '#7C3AED', icon: '⬡' },
+            { href: '/leaderboard', label: 'Leaderboard', sub: 'See how you rank globally', accent: '#FACC15', icon: '◆' },
+            { href: '/certificate', label: 'Certificates', sub: 'View and mint your NFT certs', accent: '#9D6FFF', icon: '◈' },
+            { href: '/learn/elite', label: 'Elite Mode', sub: 'Slang Jenga — prove you speak degen', accent: '#FF3B5C', icon: '◇' },
           ].map(({ href, label, sub, accent, icon }) => (
             <Link key={label} href={href} style={{ textDecoration: 'none', display: 'block' }}>
               <motion.div
