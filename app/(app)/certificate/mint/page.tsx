@@ -31,7 +31,7 @@ const publicClient = createPublicClient({
 });
 
 function MintPageContent() {
-  const { ready, authenticated, user } = usePrivy();
+  const { ready, authenticated, user, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
   const params = useSearchParams();
 
@@ -39,7 +39,6 @@ function MintPageContent() {
   const score      = Number(params.get('score')  ?? 0);
   const blocks     = Number(params.get('blocks') ?? 0);
   const total      = Number(params.get('total')  ?? 0);
-  const certId     = params.get('certId') ?? '';
   const accent     = DIFF_COLOR[difficulty];
 
   const [alreadyMinted, setAlreadyMinted] = useState(false);
@@ -68,7 +67,8 @@ function MintPageContent() {
         const minted = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'hasCertificate', args: [addr, d] });
         if (minted) {
           const id = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'tokenIdOf', args: [addr, d] });
-          setAlreadyMinted(true); setTokenId(id as bigint);
+          setAlreadyMinted(true);
+          setTokenId(id as bigint);
         }
       } catch (e) { console.error(e); } finally { setChecking(false); }
     }
@@ -82,12 +82,35 @@ function MintPageContent() {
     await wallet.switchChain(base.id);
     const provider     = await wallet.getEthereumProvider();
     const walletClient = createWalletClient({ account: addr, chain: base, transport: custom(provider) });
-    const { request }  = await publicClient.simulateContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'mint', args: [DIFF_TO_UINT[difficulty], BigInt(score)], account: addr });
+    const { request }  = await publicClient.simulateContract({
+      address: CONTRACT_ADDRESS, abi: ABI, functionName: 'mint',
+      args: [DIFF_TO_UINT[difficulty], BigInt(score)], account: addr,
+    });
     const txHash = await walletClient.writeContract(request);
     await publicClient.waitForTransactionReceipt({ hash: txHash });
-    const id = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'tokenIdOf', args: [addr, DIFF_TO_UINT[difficulty]] });
-    setAlreadyMinted(true); setTokenId(id as bigint);
-    if (certId) await fetch('/api/certificate/mint', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ certificateId: certId, txHash, nftTokenId: Number(id) }) });
+    const id = await publicClient.readContract({
+      address: CONTRACT_ADDRESS, abi: ABI, functionName: 'tokenIdOf',
+      args: [addr, DIFF_TO_UINT[difficulty]],
+    });
+    setAlreadyMinted(true);
+    setTokenId(id as bigint);
+
+    const token = await getAccessToken();
+    await fetch('/api/certificate/mint', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        difficulty,
+        score,
+        wordsLearned: blocks,
+        txHash,
+        nftTokenId: Number(id),
+      }),
+    });
+
     return txHash;
   }
 
@@ -146,35 +169,24 @@ function MintPageContent() {
             onClick={handleCopyWallet}
             style={{
               display: 'flex', alignItems: 'center', gap: '6px',
-              background: 'var(--void-02)',
-              border: '1px solid var(--void-05)',
-              padding: '6px 12px',
-              cursor: 'pointer',
+              background: 'var(--void-02)', border: '1px solid var(--void-05)',
+              padding: '6px 12px', cursor: 'pointer',
               WebkitTapHighlightColor: 'transparent',
-              transition: 'border-color 0.2s',
             }}
           >
             <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: '#00FF9D', flexShrink: 0 }} />
             <AnimatePresence mode="wait">
               <motion.span
                 key={walletCopied ? 'copied' : 'addr'}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                style={{
-                  fontFamily: 'var(--font-body)', fontSize: '10px',
-                  letterSpacing: '0.04em',
-                  color: walletCopied ? '#00FF9D' : 'var(--ink-tertiary)',
-                }}
+                style={{ fontFamily: 'var(--font-body)', fontSize: '10px', letterSpacing: '0.04em', color: walletCopied ? '#00FF9D' : 'var(--ink-tertiary)' }}
               >
                 {walletCopied ? '✓ Copied' : shortWallet}
               </motion.span>
             </AnimatePresence>
             {!walletCopied && (
-              <span style={{ fontFamily: 'var(--font-body)', fontSize: '8px', color: 'var(--ink-tertiary)', opacity: 0.5 }}>
-                copy
-              </span>
+              <span style={{ fontFamily: 'var(--font-body)', fontSize: '8px', color: 'var(--ink-tertiary)', opacity: 0.5 }}>copy</span>
             )}
           </button>
         )}
@@ -218,8 +230,7 @@ function MintPageContent() {
             <>
               <a
                 href={`https://basescan.org/token/${CONTRACT_ADDRESS}?a=${walletAddress}`}
-                target="_blank"
-                rel="noopener noreferrer"
+                target="_blank" rel="noopener noreferrer"
                 style={{ display: 'block', width: '100%', padding: '15px', background: accent, color: '#050508', fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 600, letterSpacing: '-0.01em', textAlign: 'center', textDecoration: 'none' }}
               >
                 View on Basescan ↗

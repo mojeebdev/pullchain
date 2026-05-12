@@ -1,5 +1,6 @@
 'use client';
 import { useUser } from '@/hooks/useUser';
+import { usePrivy } from '@privy-io/react-auth';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -22,6 +23,7 @@ const CONTRACT = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ?? '';
 
 export default function CertificatePage() {
   const { user, loading } = useUser();
+  const { getAccessToken } = usePrivy();
   const router = useRouter();
   const [certs, setCerts] = useState<Certificate[]>([]);
   const [fetching, setFetching] = useState(true);
@@ -33,12 +35,17 @@ export default function CertificatePage() {
 
   const fetchCerts = async () => {
     try {
-      const r = await fetch(`/api/certificate/mint?userId=${user?.id}`);
-      if (r.ok) { const d = await r.json(); setCerts(d.certificates); }
+      const token = await getAccessToken();
+      const r = await fetch('/api/certificate/mint', {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (r.ok) { const d = await r.json(); setCerts(d.certificates ?? []); }
     } catch {} finally { setFetching(false); }
   };
 
   if (loading || fetching) return <Loader />;
+
+  const hasEasyCert = certs.some(c => c.difficulty === 'easy' && c.minted_at);
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--void-01)' }}>
@@ -49,7 +56,6 @@ export default function CertificatePage() {
         padding: 'clamp(40px,6vh,72px) clamp(20px,4vw,56px)',
       }}>
 
-        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -106,6 +112,7 @@ export default function CertificatePage() {
             display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
             gap: '3px', background: 'var(--void-05)',
             border: '1px solid var(--void-05)',
+            marginBottom: '48px',
           }}>
             {certs.map((cert, i) => {
               const d = DIFF[cert.difficulty] ?? DIFF.easy;
@@ -121,7 +128,6 @@ export default function CertificatePage() {
                     justifyContent: 'space-between', gap: '24px',
                   }}
                 >
-                  {/* Top */}
                   <div>
                     <div style={{
                       display: 'flex', justifyContent: 'space-between',
@@ -178,7 +184,6 @@ export default function CertificatePage() {
                     </div>
                   </div>
 
-                  {/* Bottom */}
                   <div>
                     <div style={{
                       paddingTop: '16px', borderTop: '1px solid var(--void-05)',
@@ -210,7 +215,6 @@ export default function CertificatePage() {
                           fontFamily: 'var(--font-body)', fontSize: '9px',
                           letterSpacing: '0.14em', textTransform: 'uppercase',
                           textDecoration: 'none',
-                          transition: 'background 0.2s',
                         }}
                       >
                         View on Basescan ↗
@@ -221,12 +225,10 @@ export default function CertificatePage() {
                         style={{
                           display: 'block', width: '100%', padding: '12px',
                           textAlign: 'center',
-                          background: d.color,
-                          color: '#050508',
+                          background: d.color, color: '#050508',
                           fontFamily: 'var(--font-display)', fontSize: '13px',
                           fontWeight: 600, letterSpacing: '-0.01em',
                           textDecoration: 'none',
-                          transition: 'opacity 0.2s',
                         }}
                       >
                         Mint NFT →
@@ -238,6 +240,80 @@ export default function CertificatePage() {
             })}
           </div>
         )}
+
+        {/* Elite Mode Gate */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+          style={{
+            padding: '32px 28px',
+            background: hasEasyCert ? 'rgba(255,59,92,0.06)' : 'var(--void-02)',
+            border: `1px solid ${hasEasyCert ? 'rgba(255,59,92,0.28)' : 'var(--void-05)'}`,
+            display: 'flex', alignItems: 'center',
+            justifyContent: 'space-between', flexWrap: 'wrap', gap: '20px',
+          }}
+        >
+          <div>
+            <div style={{
+              fontFamily: 'var(--font-body)', fontSize: '8px',
+              letterSpacing: '0.16em', textTransform: 'uppercase',
+              color: hasEasyCert ? '#FF3B5C' : 'var(--ink-tertiary)',
+              marginBottom: '8px',
+              display: 'flex', alignItems: 'center', gap: '8px',
+            }}>
+              {hasEasyCert ? '⚡ Unlocked' : '🔒 Locked'}
+            </div>
+            <div style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(20px,3vw,28px)',
+              fontWeight: 700, letterSpacing: '-0.03em',
+              color: hasEasyCert ? 'var(--ink-primary)' : 'var(--ink-tertiary)',
+              marginBottom: '6px',
+            }}>Elite Mode</div>
+            <div style={{
+              fontFamily: 'var(--font-body)', fontSize: '10px',
+              color: 'var(--ink-tertiary)', lineHeight: 1.8, maxWidth: '400px',
+            }}>
+              {hasEasyCert
+                ? 'Slang Jenga — test your trench vocabulary. Pull blocks, decode crypto slang, survive the chaos.'
+                : 'Mint your Easy certificate to unlock Elite Mode — Slang Jenga.'}
+            </div>
+          </div>
+
+          {hasEasyCert ? (
+            <Link
+              href="/elite"
+              style={{
+                flexShrink: 0,
+                padding: '14px 28px',
+                background: '#FF3B5C',
+                color: '#050508',
+                fontFamily: 'var(--font-display)', fontSize: '14px',
+                fontWeight: 600, letterSpacing: '-0.01em',
+                textDecoration: 'none',
+              }}
+            >
+              Enter Elite →
+            </Link>
+          ) : (
+            <Link
+              href="/learn/easy"
+              style={{
+                flexShrink: 0,
+                padding: '14px 28px',
+                background: 'transparent',
+                color: 'var(--ink-tertiary)',
+                fontFamily: 'var(--font-display)', fontSize: '14px',
+                fontWeight: 600, letterSpacing: '-0.01em',
+                textDecoration: 'none',
+                border: '1px solid var(--void-05)',
+              }}
+            >
+              Complete Easy First →
+            </Link>
+          )}
+        </motion.div>
       </div>
     </div>
   );
