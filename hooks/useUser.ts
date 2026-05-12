@@ -1,9 +1,8 @@
 'use client';
 
 import { usePrivy } from '@privy-io/react-auth';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 
-// ── define locally — avoids Prisma client import in browser ──
 interface User {
   id: string;
   privy_id: string;
@@ -15,12 +14,19 @@ interface User {
 
 export function useUser() {
   const { user: privyUser } = usePrivy();
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser]     = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const syncedRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!privyUser) {
       setUser(null);
+      setLoading(false);
+      return;
+    }
+
+    
+    if (syncedRef.current === privyUser.id && user) {
       setLoading(false);
       return;
     }
@@ -32,14 +38,18 @@ export function useUser() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             privyId: privyUser.id,
-            wallet: privyUser.wallet?.address,
-            email: privyUser.email?.address,
+            wallet:  privyUser.wallet?.address,
+            email:   privyUser.email?.address,
           }),
         });
 
         if (response.ok) {
           const data = await response.json();
           setUser(data.user);
+          syncedRef.current = privyUser.id;
+        } else {
+          const err = await response.json().catch(() => ({}));
+          console.error('Sync failed:', err);
         }
       } catch (error) {
         console.error('Failed to sync user:', error);
@@ -49,7 +59,7 @@ export function useUser() {
     };
 
     syncUser();
-  }, [privyUser]);
+  }, [privyUser?.id]);
 
   return { user, loading, privyUser };
 }
