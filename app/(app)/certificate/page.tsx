@@ -283,7 +283,7 @@ export default function CertificatePage() {
 
           {hasEasyCert ? (
             <Link
-              href="/elite"
+              href="/learn/elite"
               style={{
                 flexShrink: 0,
                 padding: '14px 28px',
