@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { Providers } from '@/components/Providers';
+
 export const metadata: Metadata = {
   title: {
     default: 'PullChain — Pull Blocks. Master Crypto.',
@@ -51,8 +52,13 @@ export const metadata: Metadata = {
     icon: '/favicon.png',
     shortcut: '/favicon.png',
     apple: '/apple-icon.png',
+    other: [
+      {
+        rel: 'apple-touch-icon',
+        url: '/apple-icon.png',
+      },
+    ],
   },
-
   robots: {
     index: true,
     follow: true,
@@ -79,13 +85,14 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Fontshare — Clash Display (no next/font support) */}
+        {/* Fontshare — Clash Display */}
         <link rel="preconnect" href="https://api.fontshare.com" />
         <link
           href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap"
           rel="stylesheet"
         />
-        {/* Google Fonts — Space Mono + Unbounded */}
+
+        {/* Google Fonts */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -95,6 +102,13 @@ export default function RootLayout({
         <link
           href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@400;700;900&display=swap"
           rel="stylesheet"
+        />
+
+        {/* Umami Analytics */}
+        <script
+          defer
+          src="https://cloud.umami.is/script.js"
+          data-website-id="434d6e8b-66c5-43a4-8325-4bf4a3a1d31b"
         />
       </head>
       <body>
