@@ -3,16 +3,11 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Avatar from './Avatar';
-import { sendFounderWelcomeEmail } from '@/lib/email';
 
 interface ProfileSetupProps {
-
   walletAddress?: string;
- 
   userEmail?: string;
- 
   onSave: (profile: { username: string; avatarUrl: string | null }) => Promise<void>;
-
   initialUsername?: string;
   initialAvatarUrl?: string;
 }
@@ -31,15 +26,15 @@ export default function ProfileSetup({
   initialUsername = '',
   initialAvatarUrl,
 }: ProfileSetupProps) {
-  const [username, setUsername] = useState(initialUsername);
+  const [username, setUsername]   = useState(initialUsername);
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? '');
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving]       = useState(false);
+  const [saved, setSaved]         = useState(false);
+  const [error, setError]         = useState<string | null>(null);
 
-  const trimmed = username.trim();
-  const isValid = trimmed.length >= 2 && USERNAME_RE.test(trimmed);
-  const charLeft = MAX_LEN - trimmed.length;
+  const trimmed     = username.trim();
+  const isValid     = trimmed.length >= 2 && USERNAME_RE.test(trimmed);
+  const charLeft    = MAX_LEN - trimmed.length;
   const previewName = trimmed || (walletAddress ? shortenAddress(walletAddress) : 'You');
 
   function handleUsernameChange(v: string) {
@@ -53,17 +48,8 @@ export default function ProfileSetup({
     if (!isValid || saving) return;
     setSaving(true);
     setError(null);
-
     try {
       await onSave({ username: trimmed, avatarUrl: avatarUrl.trim() || null });
-
-    
-      if (userEmail) {
-        sendFounderWelcomeEmail(userEmail, trimmed).catch(err => {
-          console.error('Founder welcome email failed:', err);
-        });
-      }
-
       setSaved(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed');
@@ -153,7 +139,6 @@ export default function ProfileSetup({
           />
         </div>
 
-        {/* Error Message */}
         <AnimatePresence>
           {error && (
             <motion.p
@@ -167,16 +152,16 @@ export default function ProfileSetup({
         </AnimatePresence>
       </div>
 
-      {/* Save Button - Prominent */}
+      {/* Save Button */}
       <div className="px-6 pb-6">
         <motion.button
           whileTap={isValid && !saving ? { scale: 0.97 } : undefined}
           onClick={handleSave}
           disabled={!isValid || saving}
-          className="w-full py-4 rounded-2xl font-semibold text-base tracking-[-0.01em] transition-all duration-200 shadow-lg
+          className="w-full py-4 rounded-2xl font-semibold text-base tracking-[-0.01em] transition-all duration-200
             disabled:opacity-50 disabled:cursor-not-allowed
             bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-400
-            text-white shadow-purple-500/30 active:shadow-purple-500/50"
+            text-white shadow-lg shadow-purple-500/30"
         >
           <AnimatePresence mode="wait">
             {saving ? (
@@ -185,11 +170,13 @@ export default function ProfileSetup({
                 Saving Profile...
               </motion.span>
             ) : saved ? (
-              <motion.span key="saved" className="flex items-center justify-center gap-2">
+              <motion.span key="saved">
                 ✓ Profile Saved Successfully
               </motion.span>
             ) : (
-              <span>Save Profile</span>
+              <motion.span key="idle">
+                Save Profile
+              </motion.span>
             )}
           </AnimatePresence>
         </motion.button>
