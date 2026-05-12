@@ -13,9 +13,6 @@ import { mediumWords } from '@/lib/words/medium';
 import { hardWords } from '@/lib/words/hard';
 import type { Word } from '@/lib/words/types';
 
-
-export const dynamic = 'force-dynamic';
-
 interface Progress {
   id: string; difficulty: string;
   topic_id: string; status: string; quiz_score: number | null;
@@ -70,7 +67,9 @@ export default function DashboardPage() {
 
   const fetchProgress = async () => {
     try {
-      const r = await fetch(`/api/progress?userId=${user?.id}`);
+      const r = await fetch(`/api/progress?userId=${user?.id}&t=${Date.now()}`, {
+        cache: 'no-store'
+      });
       if (r.ok) {
         const d = await r.json();
         setProgress(d.progress ?? []);
@@ -88,8 +87,9 @@ export default function DashboardPage() {
   const fetchActiveSession = async () => {
     try {
       const token = await getAccessToken();
-      const r = await fetch('/api/session/active', {
+      const r = await fetch(`/api/session/active?t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` },
+        cache: 'no-store'
       });
       if (r.ok) {
         const d = await r.json();
