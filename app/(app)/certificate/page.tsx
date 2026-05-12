@@ -19,7 +19,9 @@ const DIFF: Record<string, { color: string; border: string; bg: string; label: s
   hard:   { color: '#FF3B5C', border: 'rgba(255,59,92,0.28)',   bg: 'rgba(255,59,92,0.06)',   label: 'Protocol Maxi' },
 };
 
-const CONTRACT = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ?? '';
+const CONTRACT          = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS ?? '';
+const NFT_CONTRACT      = '0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3';
+const OPENSEA_COLLECTION = 'https://opensea.io/collection/pullchain-certificate';
 
 export default function CertificatePage() {
   const { user, loading } = useUser();
@@ -143,7 +145,7 @@ export default function CertificatePage() {
                         <span style={{
                           fontFamily: 'var(--font-body)', fontSize: '8px',
                           letterSpacing: '0.12em', textTransform: 'uppercase',
-                          color: '#9D6FFF',
+                          color: '#00FF9D',
                         }}>✓ On-chain</span>
                       )}
                     </div>
@@ -203,22 +205,39 @@ export default function CertificatePage() {
                     </div>
 
                     {cert.minted_at ? (
-                      <a
-                        href={`https://basescan.org/token/${CONTRACT}?a=${user?.wallet}`}
-                        target="_blank" rel="noopener noreferrer"
-                        style={{
-                          display: 'block', width: '100%', padding: '12px',
-                          textAlign: 'center',
-                          background: 'transparent',
-                          border: `1px solid ${d.border}`,
-                          color: d.color,
-                          fontFamily: 'var(--font-body)', fontSize: '9px',
-                          letterSpacing: '0.14em', textTransform: 'uppercase',
-                          textDecoration: 'none',
-                        }}
-                      >
-                        View on Basescan ↗
-                      </a>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <a
+                          href={`https://opensea.io/item/base/${NFT_CONTRACT}/${cert.nft_token_id}`}
+                          target="_blank" rel="noopener noreferrer"
+                          style={{
+                            display: 'block', width: '100%', padding: '12px',
+                            textAlign: 'center',
+                            background: '#2081E2',
+                            color: '#ffffff',
+                            fontFamily: 'var(--font-display)', fontSize: '13px',
+                            fontWeight: 600, letterSpacing: '-0.01em',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          View on OpenSea ↗
+                        </a>
+                        <a
+                          href={`https://basescan.org/token/${CONTRACT}?a=${user?.wallet}`}
+                          target="_blank" rel="noopener noreferrer"
+                          style={{
+                            display: 'block', width: '100%', padding: '12px',
+                            textAlign: 'center',
+                            background: 'transparent',
+                            border: `1px solid ${d.border}`,
+                            color: d.color,
+                            fontFamily: 'var(--font-body)', fontSize: '9px',
+                            letterSpacing: '0.14em', textTransform: 'uppercase',
+                            textDecoration: 'none',
+                          }}
+                        >
+                          View on Basescan ↗
+                        </a>
+                      </div>
                     ) : (
                       <Link
                         href={`/certificate/mint?difficulty=${cert.difficulty}&certId=${cert.id}&score=${cert.score}&blocks=${cert.words_learned}&total=${cert.words_learned}`}
@@ -260,7 +279,6 @@ export default function CertificatePage() {
               letterSpacing: '0.16em', textTransform: 'uppercase',
               color: hasEasyCert ? '#FF3B5C' : 'var(--ink-tertiary)',
               marginBottom: '8px',
-              display: 'flex', alignItems: 'center', gap: '8px',
             }}>
               {hasEasyCert ? '⚡ Unlocked' : '🔒 Locked'}
             </div>
@@ -285,13 +303,10 @@ export default function CertificatePage() {
             <Link
               href="/learn/elite"
               style={{
-                flexShrink: 0,
-                padding: '14px 28px',
-                background: '#FF3B5C',
-                color: '#050508',
+                flexShrink: 0, padding: '14px 28px',
+                background: '#FF3B5C', color: '#050508',
                 fontFamily: 'var(--font-display)', fontSize: '14px',
-                fontWeight: 600, letterSpacing: '-0.01em',
-                textDecoration: 'none',
+                fontWeight: 600, letterSpacing: '-0.01em', textDecoration: 'none',
               }}
             >
               Enter Elite →
@@ -300,14 +315,11 @@ export default function CertificatePage() {
             <Link
               href="/learn/easy"
               style={{
-                flexShrink: 0,
-                padding: '14px 28px',
-                background: 'transparent',
-                color: 'var(--ink-tertiary)',
+                flexShrink: 0, padding: '14px 28px',
+                background: 'transparent', color: 'var(--ink-tertiary)',
                 fontFamily: 'var(--font-display)', fontSize: '14px',
                 fontWeight: 600, letterSpacing: '-0.01em',
-                textDecoration: 'none',
-                border: '1px solid var(--void-05)',
+                textDecoration: 'none', border: '1px solid var(--void-05)',
               }}
             >
               Complete Easy First →

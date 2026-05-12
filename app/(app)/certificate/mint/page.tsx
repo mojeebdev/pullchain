@@ -11,6 +11,7 @@ import MintButton from '@/components/certificate/MintButton';
 import Link from 'next/link';
 
 const CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_CONTRACT_ADDRESS as `0x${string}`;
+const NFT_CONTRACT     = '0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3';
 
 const ABI = [
   { name: 'mint', type: 'function', stateMutability: 'nonpayable',
@@ -24,6 +25,11 @@ const ABI = [
 type Difficulty = 'easy' | 'medium' | 'hard';
 const DIFF_TO_UINT: Record<Difficulty, number> = { easy: 0, medium: 1, hard: 2 };
 const DIFF_COLOR:   Record<Difficulty, string>  = { easy: '#9D6FFF', medium: '#FACC15', hard: '#FF3B5C' };
+const DIFF_LABEL:   Record<Difficulty, string>  = {
+  easy:   'Crypto Basics',
+  medium: 'DeFi & Protocols',
+  hard:   'Trenches Only',
+};
 
 const publicClient = createPublicClient({
   chain: base,
@@ -115,7 +121,20 @@ function MintPageContent() {
   }
 
   function handleShare() {
-    const text = `Just earned my PullChain ${difficulty} tier certificate on Base 🏆\n\nPull blocks. Master crypto.\n\npullchain.fun\n\n@PullChainFun`;
+    const diffLabel  = difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+    const tierLabel  = DIFF_LABEL[difficulty];
+    const tokenStr   = tokenId?.toString() ?? '';
+    const text = `Just minted my ${diffLabel} certificate on @PullChainFun 🏆
+
+Tier: ${tierLabel}
+Token #${tokenStr} · Base Mainnet
+
+Want to learn crypto without boring articles? Real use cases, DeFi, slang, on-chain proof — all of it.
+
+Pull blocks. Answer questions. Earn NFTs.
+
+pullchain.fun`;
+
     if (navigator.share) { navigator.share({ text, url: 'https://pullchain.fun' }).catch(() => {}); }
     else { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }
   }
@@ -229,15 +248,41 @@ function MintPageContent() {
           {alreadyMinted ? (
             <>
               <a
+                href={`https://opensea.io/item/base/${NFT_CONTRACT}/${tokenId?.toString()}`}
+                target="_blank" rel="noopener noreferrer"
+                style={{
+                  display: 'block', width: '100%', padding: '15px',
+                  background: '#2081E2', color: '#ffffff',
+                  fontFamily: 'var(--font-display)', fontSize: '14px',
+                  fontWeight: 600, letterSpacing: '-0.01em',
+                  textAlign: 'center', textDecoration: 'none',
+                }}
+              >
+                View on OpenSea ↗
+              </a>
+              <a
                 href={`https://basescan.org/token/${CONTRACT_ADDRESS}?a=${walletAddress}`}
                 target="_blank" rel="noopener noreferrer"
-                style={{ display: 'block', width: '100%', padding: '15px', background: accent, color: '#050508', fontFamily: 'var(--font-display)', fontSize: '14px', fontWeight: 600, letterSpacing: '-0.01em', textAlign: 'center', textDecoration: 'none' }}
+                style={{
+                  display: 'block', width: '100%', padding: '15px',
+                  background: 'transparent', color: 'var(--ink-secondary)',
+                  fontFamily: 'var(--font-display)', fontSize: '13px',
+                  fontWeight: 600, letterSpacing: '-0.01em',
+                  textAlign: 'center', textDecoration: 'none',
+                  border: '1px solid var(--void-05)',
+                }}
               >
                 View on Basescan ↗
               </a>
               <button
                 onClick={handleShare}
-                style={{ width: '100%', padding: '15px', background: 'transparent', color: 'var(--ink-secondary)', fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 600, letterSpacing: '-0.01em', border: '1px solid var(--void-05)', cursor: 'pointer', WebkitTapHighlightColor: 'transparent' }}
+                style={{
+                  width: '100%', padding: '15px', background: 'transparent',
+                  color: 'var(--ink-secondary)', fontFamily: 'var(--font-display)',
+                  fontSize: '13px', fontWeight: 600, letterSpacing: '-0.01em',
+                  border: '1px solid var(--void-05)', cursor: 'pointer',
+                  WebkitTapHighlightColor: 'transparent',
+                }}
               >
                 <AnimatePresence mode="wait">
                   <motion.span key={copied ? 'c' : 's'} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -261,10 +306,10 @@ function MintPageContent() {
         </motion.div>
 
         <Link
-          href="/learn"
+          href="/certificate"
           style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.14em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', textDecoration: 'none', textAlign: 'center', WebkitTapHighlightColor: 'transparent' }}
         >
-          ← Back to learning
+          ← Back to certificates
         </Link>
       </div>
     </div>
