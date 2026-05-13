@@ -42,8 +42,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'PullChain — Pull Blocks. Master Crypto.',
-    description:
-      'The first Jenga-powered Web3 education game on Base.',
+    description: 'The first Jenga-powered Web3 education game on Base.',
     images: ['/og-image.png'],
     creator: '@PullChainFun',
     site: '@PullChainFun',
@@ -58,6 +57,9 @@ export const metadata: Metadata = {
         url: '/apple-icon.png',
       },
     ],
+  },
+  other: {
+    'base:app_id': '6a043d592be96789d34cf00b',
   },
   robots: {
     index: true,
@@ -76,7 +78,6 @@ export const viewport: Viewport = {
   themeColor: '#04040A',
 };
 
-// ── LAYOUT ─────────────────────────────────────────────
 export default function RootLayout({
   children,
 }: {
@@ -85,14 +86,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Fontshare — Clash Display */}
         <link rel="preconnect" href="https://api.fontshare.com" />
         <link
           href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap"
           rel="stylesheet"
         />
-
-        {/* Google Fonts */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           rel="preconnect"
@@ -103,8 +101,6 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@400;700;900&display=swap"
           rel="stylesheet"
         />
-
-        {/* Umami Analytics */}
         <script
           defer
           src="https://cloud.umami.is/script.js"
@@ -113,7 +109,6 @@ export default function RootLayout({
       </head>
       <body>
         <Providers>
-          {/* Content sits above the dot grid fixed layers in globals.css */}
           <div className="z-above">
             {children}
           </div>
