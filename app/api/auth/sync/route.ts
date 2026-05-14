@@ -11,21 +11,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing privyId' }, { status: 400 });
     }
 
-    const user = await syncUserWithDatabase({
+    
+    let user = await syncUserWithDatabase({
       id: privyId,
       wallet,
       email,
     });
 
+    
     if (username && user) {
       const wasAnon = user.username?.startsWith('anon_');
 
-      await db.user.update({
+      
+      user = await db.user.update({
         where: { id: user.id },
         data: { username },
       });
 
-      
+
       if (wasAnon && email) {
         sendFounderWelcomeEmail(email, username).catch(err =>
           console.error('Founder email failed:', err)
@@ -33,6 +36,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+   
     return NextResponse.json({ user }, { status: 200 });
   } catch (error) {
     console.error('User sync error:', error);

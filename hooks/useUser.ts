@@ -1,3 +1,4 @@
+
 'use client';
 
 import { usePrivy } from '@privy-io/react-auth';
@@ -13,12 +14,15 @@ interface User {
 }
 
 export function useUser() {
-  const { user: privyUser } = usePrivy();
-  const [user, setUser]     = useState<User | null>(null);
+  const { user: privyUser, ready } = usePrivy(); 
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const syncedRef = useRef<string | null>(null);
 
   useEffect(() => {
+   
+    if (!ready) return;
+
     if (!privyUser) {
       setUser(null);
       setLoading(false);
@@ -33,13 +37,14 @@ export function useUser() {
 
     const syncUser = async () => {
       try {
+        setLoading(true);
         const response = await fetch('/api/auth/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             privyId: privyUser.id,
-            wallet:  privyUser.wallet?.address,
-            email:   privyUser.email?.address,
+            wallet: privyUser.wallet?.address,
+            email: privyUser.email?.address,
           }),
         });
 
@@ -48,8 +53,7 @@ export function useUser() {
           setUser(data.user);
           syncedRef.current = privyUser.id;
         } else {
-          const err = await response.json().catch(() => ({}));
-          console.error('Sync failed:', err);
+          console.error('Sync failed');
         }
       } catch (error) {
         console.error('Failed to sync user:', error);
@@ -59,7 +63,8 @@ export function useUser() {
     };
 
     syncUser();
-  }, [privyUser?.id]);
+  }, [privyUser?.id, ready]); 
 
-  return { user, loading, privyUser };
+ 
+  return { user, loading: !ready || loading, privyUser, ready };
 }

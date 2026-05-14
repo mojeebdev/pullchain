@@ -1,3 +1,4 @@
+// middleware.ts
 import { NextRequest, NextResponse } from 'next/server';
 
 const publicRoutes = ['/', '/login'];
@@ -5,21 +6,36 @@ const publicRoutes = ['/', '/login'];
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow public routes through
-  if (publicRoutes.some(r => pathname.startsWith(r) && (r === '/' ? pathname === '/' : true))) {
+  
+  if (
+    pathname.startsWith('/_next') || 
+    pathname.startsWith('/api') || 
+    pathname.includes('.') || 
+    pathname.startsWith('/static')
+  ) {
     return NextResponse.next();
   }
 
-  // Check Privy token
+ 
+  if (publicRoutes.some(r => pathname === r)) {
+    return NextResponse.next();
+  }
+
+ 
   const token = request.cookies.get('privy-token');
 
+  
   if (!token) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    const loginUrl = new URL('/login', request.url);
+   
+    loginUrl.searchParams.set('redirect_after', pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ['/((?!_next|api|[\\w-]+\\.\\w+).*)'],
+ 
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };
