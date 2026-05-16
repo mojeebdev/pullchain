@@ -456,7 +456,16 @@ export default function ElitePage() {
             }}>
               <AnimatePresence mode="wait">
                 {phase === 'topic' && activeWord && (
-                  <TopicCard key="topic" word={activeWord} onContinue={() => setPhase('quiz')} />
+                  <TopicCard
+                    key="topic"
+                    word={activeWord}
+                    onContinue={() => setPhase('quiz')}
+                    onBack={() => {
+                      setActiveBlockId(null);
+                      setActiveWord(null);
+                      setPhase('idle');
+                    }}
+                  />
                 )}
                 {phase === 'quiz' && activeWord && (
                   <QuizPanel

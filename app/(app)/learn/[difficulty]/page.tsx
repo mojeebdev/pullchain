@@ -19,9 +19,9 @@ const STABILITY_DAMAGE = [22, 14, 8, 3, 0] as const;
 const DANGEROUS_BONUS  = 5;
 
 const MIN_PULLS: Record<string, number> = {
-  easy:   10,
-  medium: 14,
-  hard:   16,
+  easy:   16,
+  medium: 24,
+  hard:   36,
 };
 
 const DIFF_COLOR: Record<string, string> = {
@@ -34,7 +34,7 @@ function getWords(difficulty: string): Word[] {
     : difficulty === 'hard'
       ? hardWords as unknown as Word[]
       : easyWords;
-  return [...pool].sort(() => Math.random() - 0.5).slice(0, 18);
+  return [...pool].sort(() => Math.random() - 0.5).slice(0, 36);
 }
 
 interface GameResult {
@@ -51,7 +51,7 @@ export default function GamePage({
   const { difficulty } = use(params);
   const { getAccessToken } = usePrivy();
   const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
-  const minPulls    = MIN_PULLS[difficulty] ?? 10;
+  const minPulls    = MIN_PULLS[difficulty] ?? 16;
 
   const sessionStartRef     = useRef<number>(Date.now());
   const leaderboardSavedRef = useRef(false);
@@ -167,6 +167,15 @@ export default function GamePage({
     },
     [phase]
   );
+
+  const handleBack = useCallback(() => {
+    setBlocks(prev =>
+      prev.map(b => b.id === activeBlockId ? { ...b, isPulled: false } : b)
+    );
+    setActiveBlockId(null);
+    setActiveWord(null);
+    setPhase('idle');
+  }, [activeBlockId]);
 
   const handleQuizComplete = useCallback(
     async (correct: number, total: number) => {
@@ -372,7 +381,12 @@ export default function GamePage({
             }}>
               <AnimatePresence mode="wait">
                 {phase === 'topic' && activeWord && (
-                  <TopicCard key="topic" word={activeWord} onContinue={() => setPhase('quiz')} />
+                  <TopicCard
+                    key="topic"
+                    word={activeWord}
+                    onContinue={() => setPhase('quiz')}
+                    onBack={handleBack}
+                  />
                 )}
                 {phase === 'quiz' && activeWord && (
                   <QuizPanel
@@ -462,6 +476,10 @@ function ResultScreen({
   const headingLabel = isVictory ? 'Tower Survived' : shortfall ? 'Not Enough Blocks' : 'Tower Collapsed';
   const headingWord  = isVictory ? 'WAGMI.' : shortfall ? 'SO CLOSE.' : 'REKT.';
   const certPct      = Math.min((pulled / minPulls) * 100, 100);
+
+  const shareText = encodeURIComponent(
+    `Just cleared ${pulled} blocks on PullChain ${difficulty} tier 🏆\n\nPull blocks. Master crypto.\npullchain.fun @PullChainFun`
+  );
 
   return (
     <motion.div
@@ -583,6 +601,20 @@ function ResultScreen({
             WebkitTapHighlightColor: 'transparent',
           }}
         >Play Again</button>
+        <a
+        
+          href={`https://twitter.com/intent/tweet?text=${shareText}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'block', textAlign: 'center', padding: 'clamp(13px,3vw,15px)',
+            background: 'transparent', color: 'var(--ink-tertiary)',
+            fontFamily: 'var(--font-body)', fontSize: '9px',
+            letterSpacing: '0.14em', textTransform: 'uppercase',
+            textDecoration: 'none', border: '1px solid var(--void-05)',
+            WebkitTapHighlightColor: 'transparent',
+          }}
+        >Share on X →</a>
 
         <Link
           href="/learn"

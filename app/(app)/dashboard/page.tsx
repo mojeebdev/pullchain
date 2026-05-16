@@ -8,9 +8,10 @@ import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { AppNav, Loader } from '@/components/AppShell';
 import ProfileSetup from '@/components/profile/ProfileSetup';
-import { easyWords } from '@/lib/words/easy';
+import Avatar from '@/components/profile/Avatar';
+import { easyWords }   from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
-import { hardWords } from '@/lib/words/hard';
+import { hardWords }   from '@/lib/words/hard';
 import type { Word } from '@/lib/words/types';
 
 interface Progress {
@@ -21,6 +22,11 @@ interface Progress {
 interface ActiveSession {
   id: string; difficulty: string;
   lives: number; stability: number; score: number;
+}
+
+interface AppUser {
+  id: string; privy_id: string; wallet: string | null;
+  email: string | null; username: string; avatar_seed: string;
 }
 
 const DIFF_COLOR: Record<string, string> = {
@@ -39,37 +45,38 @@ function resolveTopicName(topicId: string): string {
 }
 
 export default function DashboardPage() {
-  const { user, loading, privyUser } = useUser();
+  const { user: rawUser, loading, privyUser } = useUser();
   const { logout, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
   const router = useRouter();
 
-  const [progress, setProgress] = useState<Progress[]>([]);
-  const [stats, setStats] = useState({ easy: 0, medium: 0, hard: 0 });
+  const [user,          setUser]          = useState<AppUser | null>(null);
+  const [progress,      setProgress]      = useState<Progress[]>([]);
+  const [stats,         setStats]         = useState({ easy: 0, medium: 0, hard: 0 });
   const [activeSession, setActiveSession] = useState<ActiveSession | null>(null);
 
-  const wallet = wallets[0];
+  const [editingUsername, setEditingUsername] = useState(false);
+  const [newUsername,     setNewUsername]     = useState('');
+  const [savingUsername,  setSavingUsername]  = useState(false);
+
+  const wallet        = wallets[0];
   const walletAddress = wallet?.address;
-  const shortWallet = walletAddress
+  const shortWallet   = walletAddress
     ? `${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`
     : null;
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.push('/login');
-      return;
-    }
-    if (user) {
-      fetchProgress();
-      fetchActiveSession();
-    }
-  }, [user, loading]);
+    if (rawUser) setUser(rawUser as unknown as AppUser);
+  }, [rawUser]);
+
+  useEffect(() => {
+    if (!loading && !user && !rawUser) { router.push('/login'); return; }
+    if (rawUser) { fetchProgress(); fetchActiveSession(); }
+  }, [rawUser, loading]);
 
   const fetchProgress = async () => {
     try {
-      const r = await fetch(`/api/progress?userId=${user?.id}&t=${Date.now()}`, {
-        cache: 'no-store'
-      });
+      const r = await fetch(`/api/progress?userId=${rawUser?.id}&t=${Date.now()}`, { cache: 'no-store' });
       if (r.ok) {
         const d = await r.json();
         setProgress(d.progress ?? []);
@@ -79,9 +86,7 @@ export default function DashboardPage() {
         });
         setStats(c);
       }
-    } catch (e) {
-      console.error(e);
-    }
+    } catch (e) { console.error(e); }
   };
 
   const fetchActiveSession = async () => {
@@ -89,20 +94,37 @@ export default function DashboardPage() {
       const token = await getAccessToken();
       const r = await fetch(`/api/session/active?t=${Date.now()}`, {
         headers: { 'Authorization': `Bearer ${token}` },
-        cache: 'no-store'
+        cache: 'no-store',
       });
-      if (r.ok) {
-        const d = await r.json();
-        if (d.session) setActiveSession(d.session);
+      if (r.ok) { const d = await r.json(); if (d.session) setActiveSession(d.session); }
+    } catch (e) { console.error(e); }
+  };
+
+  const handleSaveUsername = async () => {
+    if (!newUsername.trim() || newUsername.trim() === user?.username) {
+      setEditingUsername(false);
+      return;
+    }
+    setSavingUsername(true);
+    try {
+      const res = await fetch('/api/auth/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ privyId: privyUser?.id, username: newUsername.trim() }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setUser(d.user);
       }
-    } catch (e) {
-      console.error(e);
+    } catch (e) { console.error(e); } finally {
+      setSavingUsername(false);
+      setEditingUsername(false);
     }
   };
 
   if (loading) return <Loader />;
 
-  const isNewUser = user?.username?.startsWith('anon_');
+  const isNewUser = rawUser?.username?.startsWith('anon_');
 
   if (isNewUser) {
     return (
@@ -120,8 +142,7 @@ export default function DashboardPage() {
               <span style={{ color: '#FACC15' }}>.</span>
             </h1>
             <ProfileSetup
-              walletAddress={user?.wallet ?? undefined}
-              userEmail={privyUser?.email?.address}
+              walletAddress={rawUser?.wallet ?? undefined}
               initialUsername=""
               onSave={async ({ username }) => {
                 const res = await fetch('/api/auth/sync', {
@@ -129,8 +150,8 @@ export default function DashboardPage() {
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     privyId: privyUser?.id,
-                    wallet: privyUser?.wallet?.address,
-                    email: privyUser?.email?.address,
+                    wallet:  privyUser?.wallet?.address,
+                    email:   privyUser?.email?.address,
                     username,
                   }),
                 });
@@ -143,7 +164,9 @@ export default function DashboardPage() {
     );
   }
 
-  const totalPassed = stats.easy + stats.medium + stats.hard;
+  const displayUser  = user ?? rawUser as unknown as AppUser;
+  const totalPassed  = stats.easy + stats.medium + stats.hard;
+  const displayName  = displayUser?.username ?? 'anon';
 
   return (
     <div style={{ minHeight: '100dvh', background: 'var(--void-01)' }}>
@@ -158,23 +181,96 @@ export default function DashboardPage() {
           transition={{ duration: 0.5 }}
           style={{ marginBottom: '48px' }}
         >
-          <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#9D6FFF', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ width: '16px', height: '1px', background: '#9D6FFF', display: 'block' }} />
-            Your Dashboard
-          </div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(32px,5vw,56px)', fontWeight: 700, letterSpacing: '-0.04em', color: 'var(--ink-primary)', margin: 0, lineHeight: 1 }}>
-              Welcome back,<br />
-              <span style={{ color: '#9D6FFF' }}>{user?.username ?? 'anon'}</span>
-              <span style={{ color: '#FACC15' }}>.</span>
-            </h1>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '20px', flexWrap: 'wrap' }}>
+            <Avatar name={displayName} size="lg" dot="online" />
+
+            <div style={{ flex: 1 }}>
+              <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.2em', textTransform: 'uppercase', color: '#9D6FFF', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <span style={{ width: '16px', height: '1px', background: '#9D6FFF', display: 'block' }} />
+                Your Dashboard
+              </div>
+
+              {editingUsername ? (
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    autoFocus
+                    aria-label="Username"
+                    title="Username"
+                    placeholder="Enter username"
+                    value={newUsername}
+                    onChange={e => setNewUsername(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') handleSaveUsername();
+                      if (e.key === 'Escape') setEditingUsername(false);
+                    }}
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 'clamp(20px,4vw,36px)',
+                      fontWeight: 700, letterSpacing: '-0.03em',
+                      color: 'var(--ink-primary)',
+                      background: 'var(--void-02)',
+                      border: '1px solid #9D6FFF44',
+                      padding: '4px 12px', outline: 'none',
+                      width: 'min(240px, 100%)',
+                    }}
+                  />
+                  <button
+                    onClick={handleSaveUsername}
+                    disabled={savingUsername}
+                    style={{
+                      padding: '8px 16px', background: '#9D6FFF', color: '#050508',
+                      fontFamily: 'var(--font-display)', fontSize: '12px',
+                      fontWeight: 600, border: 'none', cursor: 'pointer',
+                    }}
+                  >
+                    {savingUsername ? '...' : 'Save'}
+                  </button>
+                  <button
+                    onClick={() => setEditingUsername(false)}
+                    style={{
+                      padding: '8px 12px', background: 'transparent',
+                      color: 'var(--ink-tertiary)',
+                      fontFamily: 'var(--font-body)', fontSize: '9px',
+                      letterSpacing: '0.1em', textTransform: 'uppercase',
+                      border: '1px solid var(--void-05)', cursor: 'pointer',
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <h1 style={{
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 'clamp(32px,5vw,56px)',
+                    fontWeight: 700, letterSpacing: '-0.04em',
+                    color: 'var(--ink-primary)', margin: 0, lineHeight: 1,
+                  }}>
+                    {displayName}<span style={{ color: '#FACC15' }}>.</span>
+                  </h1>
+                  <button
+                    onClick={() => { setNewUsername(displayName); setEditingUsername(true); }}
+                    style={{
+                      padding: '6px 12px', background: 'transparent',
+                      color: 'var(--ink-tertiary)',
+                      fontFamily: 'var(--font-body)', fontSize: '8px',
+                      letterSpacing: '0.14em', textTransform: 'uppercase',
+                      border: '1px solid var(--void-05)', cursor: 'pointer',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    Edit
+                  </button>
+                </div>
+              )}
+            </div>
 
             {walletAddress && (
               <motion.div
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 }}
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: 'var(--void-02)', border: '1px solid var(--void-05)', marginBottom: '4px' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', background: 'var(--void-02)', border: '1px solid var(--void-05)' }}
               >
                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#00FF9D', flexShrink: 0 }} />
                 <div>
@@ -185,10 +281,11 @@ export default function DashboardPage() {
                     {shortWallet}
                   </div>
                 </div>
-                <a href={`https://basescan.org/address/${walletAddress}`} target="_blank" rel="noopener noreferrer"
-                  style={{ fontFamily: 'var(--font-body)', fontSize: '8px', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9D6FFF', textDecoration: 'none', marginLeft: '4px' }}>
-                  ↗
-                </a>
+                <a
+                  href={`https://basescan.org/address/${walletAddress}`}
+                  target="_blank" rel="noopener noreferrer"
+                  style={{ fontFamily: 'var(--font-body)', fontSize: '8px', letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9D6FFF', textDecoration: 'none', marginLeft: '4px' }}
+                >↗</a>
               </motion.div>
             )}
           </div>
@@ -200,8 +297,7 @@ export default function DashboardPage() {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             style={{
-              marginBottom: '24px',
-              padding: '16px 20px',
+              marginBottom: '24px', padding: '16px 20px',
               background: 'rgba(157,111,255,0.08)',
               border: '1px solid rgba(157,111,255,0.28)',
               display: 'flex', alignItems: 'center',
@@ -218,13 +314,7 @@ export default function DashboardPage() {
             </div>
             <Link
               href={`/learn/${activeSession.difficulty}`}
-              style={{
-                flexShrink: 0, padding: '10px 20px',
-                background: '#9D6FFF', color: '#050508',
-                fontFamily: 'var(--font-display)', fontSize: '13px',
-                fontWeight: 600, letterSpacing: '-0.01em',
-                textDecoration: 'none',
-              }}
+              style={{ flexShrink: 0, padding: '10px 20px', background: '#9D6FFF', color: '#050508', fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 600, letterSpacing: '-0.01em', textDecoration: 'none' }}
             >
               Continue →
             </Link>
@@ -240,9 +330,9 @@ export default function DashboardPage() {
         >
           {[
             { label: 'Total Passed', value: totalPassed, color: 'var(--ink-primary)' },
-            { label: 'Easy', value: stats.easy, color: DIFF_COLOR.easy },
+            { label: 'Easy',   value: stats.easy,   color: DIFF_COLOR.easy   },
             { label: 'Medium', value: stats.medium, color: DIFF_COLOR.medium },
-            { label: 'Hard', value: stats.hard, color: DIFF_COLOR.hard },
+            { label: 'Hard',   value: stats.hard,   color: DIFF_COLOR.hard   },
           ].map(({ label, value, color }) => (
             <div key={label} style={{ background: 'var(--void-02)', padding: '24px 20px' }}>
               <div style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', marginBottom: '10px' }}>{label}</div>
@@ -259,10 +349,10 @@ export default function DashboardPage() {
           style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px', marginBottom: '48px', background: 'var(--void-05)', border: '1px solid var(--void-05)' }}
         >
           {[
-            { href: '/learn', label: 'Start Learning', sub: 'Pick a difficulty and pull blocks', accent: '#7C3AED', icon: '⬡' },
-            { href: '/leaderboard', label: 'Leaderboard', sub: 'See how you rank globally', accent: '#FACC15', icon: '◆' },
-            { href: '/certificate', label: 'Certificates', sub: 'View and mint your NFT certs', accent: '#9D6FFF', icon: '◈' },
-            { href: '/learn/elite', label: 'Elite Mode', sub: 'Slang Jenga — prove you speak degen', accent: '#FF3B5C', icon: '◇' },
+            { href: '/learn',       label: 'Start Learning', sub: 'Pick a difficulty and pull blocks',       accent: '#7C3AED', icon: '⬡' },
+            { href: '/leaderboard', label: 'Leaderboard',    sub: 'See how you rank globally',               accent: '#FACC15', icon: '◆' },
+            { href: '/certificate', label: 'Certificates',   sub: 'View and mint your NFT certs',            accent: '#9D6FFF', icon: '◈' },
+            { href: '/elite',       label: 'Elite Mode',     sub: 'Slang Jenga — prove you speak degen',     accent: '#FF3B5C', icon: '◇' },
           ].map(({ href, label, sub, accent, icon }) => (
             <Link key={label} href={href} style={{ textDecoration: 'none', display: 'block' }}>
               <motion.div
