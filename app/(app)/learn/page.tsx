@@ -31,7 +31,7 @@ const DIFFICULTIES = [
 const HOW = [
   { n: '01', t: 'Pull a block', d: 'Click any block in the Jenga tower to open its topic card.' },
   { n: '02', t: 'Learn the term', d: 'Read the definition, use case, and trench example.' },
-  { n: '03', t: 'Pass the quiz', d: 'Answer 5 MCQs. Score 4/5 or higher to solidify the block.' },
+  { n: '03', t: 'Pass the quiz', d: 'Answer 4 MCQs. Score 3/4 or higher to solidify the block.' },
   { n: '04', t: 'Earn your cert', d: 'Clear the tier and mint your soulbound NFT on Base.' },
 ];
 
