@@ -1,0 +1,112 @@
+# PullChain
+
+> Pull blocks. Master crypto. Own your knowledge.
+
+PullChain is a gamified Web3 education platform built on Base Mainnet. Players pull blocks from a Jenga-style tower, learn real crypto concepts through topic cards, pass quizzes, and mint soulbound NFT certificates on Base as permanent, on-chain proof of knowledge.
+
+- Live app: https://pullchain.fun
+- Contract: https://basescan.org/address/0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3
+- Chain: Base Mainnet
+- Builder: Mojeeb Titilayo (@mojeebeth) — BlindspotLab
+
+---
+
+## How It Works
+
+1. A Jenga tower of 32 blocks is generated each session, randomly drawn from a pool of 500+ real crypto topics.
+2. The player pulls a block. A topic card appears with a definition, use case, and trench example.
+3. The player answers 4 multiple-choice questions about the topic.
+4. Correct answers reduce stability damage. Wrong answers damage the tower and cost lives.
+5. Survive long enough (16–32 blocks depending on difficulty) and earn a soulbound NFT certificate.
+
+---
+
+## Difficulty Tiers
+
+- **Easy** — Wallets, gas, NFTs, market basics. Victory at 16 blocks. Rewards soulbound ERC-721 cert.
+- **Medium** — DeFi, AMMs, liquidations, MEV, oracles. Victory at 24 blocks. Rewards soulbound ERC-721 cert.
+- **Hard** — ZK proofs, EVM internals, consensus research. Victory at 32 blocks. Rewards soulbound ERC-721 cert.
+- **Elite** — CT slang, degen culture, crypto vocabulary. Victory at 32 blocks. Requires Easy certificate to enter. Rewards leaderboard glory.
+
+---
+
+## Certificate System
+
+Certificates are soulbound ERC-721 tokens on Base Mainnet — one per wallet per difficulty, permanently non-transferable. Each token stores the difficulty level and quiz score on-chain. Minting is done via Privy embedded wallets; no MetaMask required.
+
+The smart contract exposes:
+- `mint(uint8 difficultyLevel, uint256 score)` — mint a certificate
+- `hasCertificate(address holder, uint8 difficulty)` — used to gate Elite Mode
+- `tokenIdOf(address holder, uint8 difficulty)` — get a user's token ID
+
+Difficulty encoding: 0 = easy, 1 = medium, 2 = hard.
+
+---
+
+## Game Mechanics
+
+- 36 blocks per game, randomly selected each session
+- Stability damage per quiz: 22% (0/4) → 14% (1/4) → 8% (2/4) → 3% (3/4) → 0% (4/4)
+- Last-block-in-row bonus: +5% damage
+- 3 lives per session — lose one on a 0/4 quiz score
+- Session state (lives, stability, score, words seen) is persisted in the database
+- Sessions are resumable from the user dashboard
+
+---
+
+## Quiz System
+
+Each block generates 4 MCQ questions automatically:
+1. Definition match — "What does [term] mean?"
+2. Category identification — "Which category is [term] in?"
+3. Use case scenario — "Which scenario shows [term] in action?"
+4. Trench example — "Spot the term: [trenchExample]"
+
+Distractors are pre-authored per word (3 per word). Passing score: 4/4 correct = 0% stability damage.
+
+---
+
+## Word System
+
+PullChain has a library of 1,500+ crypto topics across 4 word sets:
+- `easy.ts` — 500+ crypto fundamentals
+- `medium.ts` — 500+ DeFi and protocol topics
+- `hard.ts` — 500+ advanced research topics
+- `slang.ts` — 150 crypto slang and CT culture terms (used in Elite Mode)
+
+---
+
+## Tech Stack
+
+- **Frontend**: Next.js 15, TypeScript, Framer Motion
+- **Auth & Wallets**: Privy (embedded EVM wallets), Wagmi, Viem
+- **Blockchain**: Base Mainnet, soulbound ERC-721
+- **Database**: Supabase (PostgreSQL) + Prisma 7
+- **Email**: Resend (welcome emails)
+- **Deployment**: Vercel
+
+---
+
+## Key Pages
+
+- `/` — Landing page
+- `/login` — Privy authentication
+- `/dashboard` — User stats, progress, active session resume
+- `/learn` — Difficulty selector
+- `/learn/[difficulty]` — Main Jenga game (easy | medium | hard)
+- `/elite` — Elite Slang Jenga (gated by Easy certificate)
+- `/certificate` — View earned certificates
+- `/certificate/mint` — Mint soulbound NFT on Base
+- `/leaderboard` — Global rankings by difficulty and mode
+- `/about` — About PullChain
+
+---
+
+## Builder
+
+Built live in public by **Mojeeb Titilayo** — AI Native Indie Developer and founder of BlindspotLab, an AI-native build studio.
+
+- X / Twitter: https://x.com/mojeebeth
+- Portfolio: https://mojeeb.xyz
+- Studio: https://blindspotlab.xyz
+- Support: hello@pullchain.fun
