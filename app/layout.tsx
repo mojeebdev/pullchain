@@ -32,7 +32,7 @@ export const metadata: Metadata = {
       'The first Jenga-powered Web3 education game. Pull blocks, learn crypto, earn soulbound NFT certificates on Base.',
     images: [
       {
-        url: '/og-image.png',
+        url: '/opengraph-image',
         width: 1200,
         height: 630,
         alt: 'PullChain — Pull Blocks. Master Crypto.',
@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'PullChain — Pull Blocks. Master Crypto.',
     description: 'The first Jenga-powered Web3 education game on Base.',
-    images: ['/og-image.png'],
+    images: ['/opengraph-image'],
     creator: '@PullChainFun',
     site: '@PullChainFun',
   },
