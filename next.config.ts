@@ -41,6 +41,7 @@ const contentSecurityPolicy = [
     'https://challenges.cloudflare.com',
   ].join(' '),
   // Privy API (default + base domain), WC relays, Coinbase WalletLink, Privy RPC, Base
+  // Use host origins only — never put full RPC URLs (may contain path keys) in CSP.
   [
     'connect-src',
     "'self'",
@@ -55,10 +56,8 @@ const contentSecurityPolicy = [
     'https://*.walletconnect.com',
     'https://api.web3modal.org',
     'https://mainnet.base.org',
-    process.env.NEXT_PUBLIC_BASE_RPC,
-  ]
-    .filter(Boolean)
-    .join(' '),
+    'https://*.g.alchemy.com',
+  ].join(' '),
   "worker-src 'self'",
   "manifest-src 'self'",
 ]
