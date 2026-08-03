@@ -101,11 +101,6 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Unbounded:wght@400;700;900&display=swap"
           rel="stylesheet"
         />
-        <script
-          defer
-          src="https://cloud.umami.is/script.js"
-          data-website-id="434d6e8b-66c5-43a4-8325-4bf4a3a1d31b"
-        />
       </head>
       <body>
         <Providers>

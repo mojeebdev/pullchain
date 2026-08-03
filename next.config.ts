@@ -7,14 +7,14 @@ import type { NextConfig } from 'next';
  * Base domain note from Privy: if a base domain is enabled, you must also allow
  * the domain-specific Privy instance (e.g. https://privy.pullchain.fun).
  *
- * App-specific allowlist (fonts + Umami) is separate from Privy and kept minimal.
+ * App-specific allowlist (fonts) is separate from Privy and kept minimal.
  */
 const PRIVY_BASE_DOMAIN = 'https://privy.pullchain.fun';
 
 const contentSecurityPolicy = [
   "default-src 'self'",
-  // Next.js + Cloudflare Turnstile (CAPTCHA) + Umami analytics
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com https://cloud.umami.is",
+  // Next.js + Cloudflare Turnstile (CAPTCHA)
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com",
   // Inline styles (app) + Google Fonts / Fontshare CSS
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://api.fontshare.com",
   "img-src 'self' data: blob: https:",
