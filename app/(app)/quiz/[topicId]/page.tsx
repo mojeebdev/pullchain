@@ -55,8 +55,9 @@ export default function QuizPage({
   // ── GENERATE QUESTIONS ───────────────────────────────
   useEffect(() => {
     if (!word) return;
-    setQuestions(generateQuestions(word, wordList));
-  }, [word]);
+    const seed = sessionId || `topic:${topicId}`;
+    setQuestions(generateQuestions(word, wordList, seed));
+  }, [word, wordList, sessionId, topicId]);
 
   // ── TIMER ────────────────────────────────────────────
   useEffect(() => {
@@ -122,9 +123,18 @@ export default function QuizPage({
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           topic_id: topicId,
-          answers: finalAnswers.map((selectedIndex, index) => ({ questionId: questions[index]?.id ?? `question-${index}`, selectedIndex: selectedIndex >= 0 ? selectedIndex : null, correct: selectedIndex === questions[index]?.correctIndex, responseTimeMs: Math.round((timeTaken * 1000) / Math.max(finalAnswers.length, 1)) })),
-          correctCount: score,
-          totalQuestions: questions.length,
+          answers: finalAnswers.map((selectedIndex, index) => {
+            const q = questions[index];
+            return {
+              questionId: q?.id ?? `question-${index}`,
+              selectedIndex: selectedIndex >= 0 ? selectedIndex : null,
+              selectedText:
+                selectedIndex >= 0 && q?.options[selectedIndex] != null
+                  ? q.options[selectedIndex]
+                  : null,
+              responseTimeMs: Math.round((timeTaken * 1000) / Math.max(finalAnswers.length, 1)),
+            };
+          }),
           totalTimeMs: timeTaken * 1000,
         }),
       });

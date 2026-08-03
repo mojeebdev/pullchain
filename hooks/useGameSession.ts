@@ -1,76 +1,116 @@
 import { useCallback, useRef } from 'react';
 import { usePrivy } from '@privy-io/react-auth';
+import type { QuizCompleteResult } from '@/components/game/QuizPanel';
 
-export function useGameSession(difficulty: string) {
+export function useGameSession(difficulty: string, mode: 'learning' | 'elite' = 'learning') {
   const sessionId = useRef<string | null>(null);
+  const initGuard = useRef(false);
   const { getAccessToken } = usePrivy();
 
-  const authFetch = useCallback(async (url: string, options: RequestInit = {}) => {
-    const token = await getAccessToken();
-    return fetch(url, {
-      ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-        ...(options.headers ?? {}),
-      },
-    });
-  }, [getAccessToken]);
-
-  const initSession = useCallback(async () => {
-    try {
-      const res  = await authFetch('/api/session', {
-        method: 'POST',
-        body: JSON.stringify({ difficulty }),
+  const authFetch = useCallback(
+    async (url: string, options: RequestInit = {}) => {
+      const token = await getAccessToken();
+      return fetch(url, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          ...(options.headers ?? {}),
+        },
       });
-      const data = await res.json();
-      if (data.session) {
-        sessionId.current = data.session.id;
-        return {
-          sessionId: data.session.id,
-          resumed:   data.resumed,
-          state: data.resumed ? {
-            lives:      data.session.lives,
-            stability:  data.session.stability,
-            score:      data.session.score,
-            words_seen: data.session.words_seen,
-          } : undefined,
-        };
-      }
-    } catch (e) { console.error('initSession:', e); }
-    return { sessionId: '', resumed: false };
-  }, [difficulty, authFetch]);
+    },
+    [getAccessToken],
+  );
 
-  const updateSession = useCallback(async (patch: {
-    lives?: number; stability?: number; score?: number;
-    words_seen?: string[]; status?: string; ended_at?: string;
-  }) => {
+  const initSession = useCallback(
+    async (restart = false) => {
+      // React Strict Mode double-mount guard for non-restart init.
+      if (!restart) {
+        if (initGuard.current && sessionId.current) {
+          return { sessionId: sessionId.current, resumed: true, session: null as null };
+        }
+        initGuard.current = true;
+      }
+
+      try {
+        const res = await authFetch('/api/session', {
+          method: 'POST',
+          body: JSON.stringify({ difficulty, mode, restart: restart || undefined }),
+        });
+        const data = await res.json();
+        if (data.session) {
+          sessionId.current = data.session.id;
+          return {
+            sessionId: data.session.id as string,
+            resumed: Boolean(data.resumed),
+            session: data.session as {
+              id: string;
+              seed: string;
+              topic_ids: string[];
+              lives: number;
+              stability: number;
+              score: number;
+              words_seen: string[];
+              status: string;
+              quiz_attempts?: unknown[];
+            },
+          };
+        }
+      } catch {
+        // Silent — caller handles empty sessionId
+      }
+      return { sessionId: '', resumed: false, session: null };
+    },
+    [difficulty, mode, authFetch],
+  );
+
+  const saveAttempt = useCallback(
+    async (topicId: string, result: QuizCompleteResult) => {
+      if (!sessionId.current) return null;
+      try {
+        const res = await authFetch(`/api/session/${sessionId.current}/attempt`, {
+          method: 'POST',
+          body: JSON.stringify({
+            topic_id: topicId,
+            answers: result.answers,
+            totalTimeMs: result.totalTimeMs,
+          }),
+        });
+        if (!res.ok) return null;
+        return (await res.json()) as {
+          session: {
+            id: string;
+            lives: number;
+            stability: number;
+            score: number;
+            words_seen: string[];
+            status: string;
+          };
+          scoring: { correctCount: number; totalQuestions: number; passed: boolean };
+        };
+      } catch {
+        return null;
+      }
+    },
+    [authFetch],
+  );
+
+  const saveLeaderboard = useCallback(async () => {
     if (!sessionId.current) return;
     try {
-      await authFetch(`/api/session/${sessionId.current}`, {
-        method: 'PATCH',
-        body: JSON.stringify(patch),
+      await authFetch('/api/leaderboard', {
+        method: 'POST',
+        body: JSON.stringify({ sessionId: sessionId.current }),
       });
-    } catch (e) { console.error('updateSession:', e); }
+    } catch {
+      // non-fatal
+    }
   }, [authFetch]);
 
-  const saveAttempt = useCallback(async (payload: {
-    topic_id: string; answers: unknown;
-    score: number; passed: boolean; time_taken: number;
-  }) => {
-    if (!sessionId.current) return;
-    try {
-      await authFetch(`/api/session/${sessionId.current}/attempt`, {
-        method: 'POST',
-        body: JSON.stringify({ ...payload, difficulty }),
-      });
-    } catch (e) { console.error('saveAttempt:', e); }
-  }, [difficulty, authFetch]);
-
-  const endSession = useCallback(async (survived: boolean) => {
-    await updateSession({ status: survived ? 'completed' : 'failed', ended_at: new Date().toISOString() });
+  const clearLocalSession = useCallback(() => {
     sessionId.current = null;
-  }, [updateSession]);
+    initGuard.current = false;
+  }, []);
 
-  return { initSession, updateSession, saveAttempt, endSession };
+  return { initSession, saveAttempt, saveLeaderboard, clearLocalSession, authFetch };
 }

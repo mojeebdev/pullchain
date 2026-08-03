@@ -30,7 +30,14 @@ export function buildTower(words: Word[], wordCount = 36): TowerBlock[] {
   }));
 }
 
-export function getWordPool(difficulty: Difficulty, easy: Word[], medium: Word[], hard: Word[]): Word[] {
-  const pool = difficulty === 'easy' ? easy : difficulty === 'medium' ? medium : hard;
-  return [...pool].sort(() => Math.random() - 0.5);
+/** Mark blocks as pulled from authoritative words_seen. */
+export function applyPulledState(
+  blocks: TowerBlock[],
+  wordsSeen: readonly string[],
+): TowerBlock[] {
+  const pulled = new Set(wordsSeen);
+  return blocks.map((b) => ({
+    ...b,
+    isPulled: pulled.has(b.word.id),
+  }));
 }

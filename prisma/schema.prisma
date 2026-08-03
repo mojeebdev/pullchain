@@ -80,7 +80,11 @@ model Session {
   id                  String        @id @default(cuid())
   user_id             String
   difficulty          Difficulty
-  mode                GameMode       @default(learning)
+  mode                GameMode      @default(learning)
+  /// Deterministic seed for topic order and quiz option shuffle.
+  seed                String        @default("")
+  /// Ordered topic IDs for this session (tower order).
+  topic_ids           String[]      @default([])
   lives               Int           @default(3)
   stability           Int           @default(100)
   current_block_index Int           @default(0)
@@ -126,7 +130,7 @@ model Certificate {
   words_learned Int
   issued_at     DateTime   @default(now())
   nft_token_id  Int?
-  tx_hash       String?
+  tx_hash       String?    @unique
   minted_at     DateTime?
 
   user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
