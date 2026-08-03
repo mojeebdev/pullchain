@@ -23,6 +23,21 @@ function contractAddress() {
 
 const client = createPublicClient({ chain: base, transport: http(process.env.NEXT_PUBLIC_BASE_RPC || 'https://mainnet.base.org') });
 
+export async function hasOnChainCertificate(wallet: string, difficulty: Difficulty): Promise<boolean> {
+  if (!isAddress(wallet)) return false;
+  const expectedWallet = getAddress(wallet);
+  return client.readContract({
+    address: contractAddress(),
+    abi: ABI,
+    functionName: 'hasCertificate',
+    args: [expectedWallet, difficultyIndex[difficulty]],
+  });
+}
+
+export async function hasOnChainEasyCertificate(wallet: string): Promise<boolean> {
+  return hasOnChainCertificate(wallet, 'easy');
+}
+
 export async function verifyMintTransaction(hash: `0x${string}`, wallet: string, difficulty: Difficulty) {
   const expectedWallet = getAddress(wallet);
   const [receipt, transaction] = await Promise.all([client.getTransactionReceipt({ hash }), client.getTransaction({ hash })]);
