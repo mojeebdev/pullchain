@@ -1,11 +1,16 @@
 'use server';
 
-import { Resend } from 'resend';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+async function getResendClient() {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return null;
+  const { Resend } = await import('resend');
+  return new Resend(apiKey);
+}
 
 export async function sendWelcomeEmail(email: string, username: string) {
   if (!email) return;
+  const resend = await getResendClient();
+  if (!resend) return;
 
   const isGeneric   = username.startsWith('anon_');
   const displayName = isGeneric ? 'Explorer' : username;
@@ -122,14 +127,15 @@ export async function sendWelcomeEmail(email: string, username: string) {
       `,
     });
 
-    console.log(`✅ Welcome email sent to ${email}`);
   } catch (error) {
-    console.error('Failed to send welcome email:', error);
+    console.error('Welcome email delivery failed', error instanceof Error ? error.name : 'unknown error');
   }
 }
 
 export async function sendFounderWelcomeEmail(email: string, username: string) {
   if (!email) return;
+  const resend = await getResendClient();
+  if (!resend) return;
 
   try {
     await resend.emails.send({
@@ -222,8 +228,7 @@ export async function sendFounderWelcomeEmail(email: string, username: string) {
       `,
     });
 
-    console.log(`✅ Founder welcome email sent to ${email} (${username})`);
   } catch (error) {
-    console.error('Failed to send founder welcome email:', error);
+    console.error('Founder welcome email delivery failed', error instanceof Error ? error.name : 'unknown error');
   }
 }
