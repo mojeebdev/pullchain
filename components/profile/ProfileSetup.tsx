@@ -12,8 +12,8 @@ interface ProfileSetupProps {
   initialAvatarUrl?: string;
 }
 
-const MAX_LEN = 20;
-const USERNAME_RE = /^[a-zA-Z0-9_.-]*$/;
+const MAX_LEN = 24;
+const USERNAME_RE = /^[a-z0-9_]*$/;
 
 function shortenAddress(addr: string) {
   return `${addr.slice(0, 6)}…${addr.slice(-4)}`;

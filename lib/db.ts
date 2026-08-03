@@ -25,3 +25,6 @@ export const db =
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = db;
 }
+
+// Compatibility export while callers migrate to the single shared client.
+export const prisma = db;

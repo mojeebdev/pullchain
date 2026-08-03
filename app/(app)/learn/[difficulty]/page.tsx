@@ -8,6 +8,7 @@ import { easyWords }   from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
 import { hardWords }   from '@/lib/words/hard';
 import { buildTower, TowerBlock } from '@/components/game/types';
+import { GAME_CONFIG } from '@/lib/game-config';
 import type { Word } from '@/lib/words/types';
 import JengaTower   from '@/components/game/JengaTower';
 import TopicCard    from '@/components/game/TopicCard';
@@ -17,12 +18,6 @@ import StabilityBar from '@/components/game/StabilityBar';
 
 const STABILITY_DAMAGE = [22, 14, 8, 3, 0] as const;
 const DANGEROUS_BONUS  = 5;
-
-const MIN_PULLS: Record<string, number> = {
-  easy:   16,
-  medium: 24,
-  hard:   36,
-};
 
 const DIFF_COLOR: Record<string, string> = {
   easy: '#9D6FFF', medium: '#FACC15', hard: '#FF3B5C',
@@ -51,7 +46,7 @@ export default function GamePage({
   const { difficulty } = use(params);
   const { getAccessToken } = usePrivy();
   const accentColor = DIFF_COLOR[difficulty] ?? '#9D6FFF';
-  const minPulls    = MIN_PULLS[difficulty] ?? 16;
+  const minPulls    = GAME_CONFIG[difficulty as keyof typeof GAME_CONFIG]?.certificateThreshold ?? GAME_CONFIG.easy.certificateThreshold;
 
   const sessionStartRef     = useRef<number>(Date.now());
   const leaderboardSavedRef = useRef(false);
@@ -110,42 +105,34 @@ export default function GamePage({
     } catch (e) { console.error('updateSession:', e); }
   }, [sessionId, authFetch]);
 
-  const saveAttempt = useCallback(async (word: Word, correct: number, passed: boolean) => {
+  const saveAttempt = useCallback(async (word: Word, result: { correctCount: number; totalQuestions: number; totalTimeMs: number; answers: Array<{ questionId: string; selectedIndex: number | null; correct: boolean; responseTimeMs: number }> }) => {
     if (!sessionId) return;
     try {
       await authFetch(`/api/session/${sessionId}/attempt`, {
         method: 'POST',
         body: JSON.stringify({
-          topic_id:   word.id,
-          difficulty,
-          answers:    {},
-          score:      correct,
-          passed,
-          time_taken: 0,
+          topic_id: word.id,
+          ...result,
         }),
       });
     } catch (e) { console.error('saveAttempt:', e); }
   }, [sessionId, difficulty, authFetch]);
 
-  const saveLeaderboard = useCallback(async (score: number) => {
+  const saveLeaderboard = useCallback(async () => {
     if (leaderboardSavedRef.current) return;
     leaderboardSavedRef.current = true;
     try {
-      const elapsed = Math.floor((Date.now() - sessionStartRef.current) / 1000);
       await authFetch('/api/leaderboard', {
         method: 'POST',
         body: JSON.stringify({
-          difficulty,
-          mode:      'learning',
-          score,
-          timeTaken: elapsed,
+          sessionId,
         }),
       });
     } catch (e) {
       leaderboardSavedRef.current = false;
       console.error('saveLeaderboard:', e);
     }
-  }, [difficulty, authFetch]);
+  }, [sessionId, authFetch]);
 
   const isBlockDangerous = useCallback(
     (blockId: string) => {
@@ -178,7 +165,8 @@ export default function GamePage({
   }, [activeBlockId]);
 
   const handleQuizComplete = useCallback(
-    async (correct: number, total: number) => {
+    async (result: { correctCount: number; totalQuestions: number; totalTimeMs: number; answers: Array<{ questionId: string; selectedIndex: number | null; correct: boolean; responseTimeMs: number }> }) => {
+      const correct = result.correctCount;
       const damage         = STABILITY_DAMAGE[correct] ?? 0;
       const dangerous      = activeBlockId ? isBlockDangerous(activeBlockId) : false;
       const totalDamage    = damage + (dangerous ? DANGEROUS_BONUS : 0);
@@ -201,7 +189,7 @@ export default function GamePage({
       setTotalCorrect(newCorrect);
       setPulledCount(newPulledCount);
 
-      if (activeWord) await saveAttempt(activeWord, correct, passed);
+      if (activeWord) await saveAttempt(activeWord, result);
 
       if (newStability <= 0 || newLives <= 0) {
         await updateSession({
@@ -209,7 +197,7 @@ export default function GamePage({
           score: newCorrect, words_seen: updatedWordsSeen,
           status: 'failed', ended_at: new Date().toISOString(),
         });
-        if (newPulledCount >= minPulls) await saveLeaderboard(newCorrect);
+        if (newPulledCount >= minPulls) await saveLeaderboard();
         setGameResult({ survived: false, pulledCount: newPulledCount, totalCorrect: newCorrect });
         setPhase('result');
         setActiveBlockId(null);
@@ -222,7 +210,7 @@ export default function GamePage({
           score: newCorrect, words_seen: updatedWordsSeen,
           status: 'completed', ended_at: new Date().toISOString(),
         });
-        await saveLeaderboard(newCorrect);
+        await saveLeaderboard();
         setGameResult({ survived: true, pulledCount: newPulledCount, totalCorrect: newCorrect });
         setPhase('result');
         setActiveBlockId(null);
@@ -249,7 +237,7 @@ export default function GamePage({
     try {
       const res  = await authFetch('/api/session', {
         method: 'POST',
-        body: JSON.stringify({ difficulty }),
+          body: JSON.stringify({ difficulty, restart: true }),
       });
       const data = await res.json();
       if (data.session) setSessionId(data.session.id);

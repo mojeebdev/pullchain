@@ -50,6 +50,7 @@ function MintPageContent() {
   const [alreadyMinted, setAlreadyMinted] = useState(false);
   const [tokenId,       setTokenId]       = useState<bigint | null>(null);
   const [checking,      setChecking]      = useState(true);
+  const [eligible,      setEligible]      = useState(false);
   const [copied,        setCopied]        = useState(false);
   const [walletCopied,  setWalletCopied]  = useState(false);
 
@@ -68,6 +69,9 @@ function MintPageContent() {
     async function check() {
       if (!authenticated || !wallets[0]) { setChecking(false); return; }
       try {
+        const token  = await getAccessToken();
+        const eligibility = await fetch(`/api/certificate/eligibility?difficulty=${difficulty}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (eligibility.ok) setEligible(Boolean((await eligibility.json()).eligible));
         const addr   = wallets[0].address as `0x${string}`;
         const d      = DIFF_TO_UINT[difficulty];
         const minted = await publicClient.readContract({ address: CONTRACT_ADDRESS, abi: ABI, functionName: 'hasCertificate', args: [addr, d] });
@@ -79,7 +83,7 @@ function MintPageContent() {
       } catch (e) { console.error(e); } finally { setChecking(false); }
     }
     if (ready) check();
-  }, [ready, authenticated, wallets, difficulty]);
+  }, [ready, authenticated, wallets, difficulty, getAccessToken]);
 
   async function handleMint(): Promise<string> {
     if (!wallets[0]) throw new Error('No wallet connected');
@@ -102,7 +106,7 @@ function MintPageContent() {
     setTokenId(id as bigint);
 
     const token = await getAccessToken();
-    await fetch('/api/certificate/mint', {
+    const record = await fetch('/api/certificate/mint', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -110,12 +114,10 @@ function MintPageContent() {
       },
       body: JSON.stringify({
         difficulty,
-        score,
-        wordsLearned: blocks,
         txHash,
-        nftTokenId: Number(id),
       }),
     });
+    if (!record.ok) throw new Error('Certificate could not be verified and recorded');
 
     return txHash;
   }
@@ -295,7 +297,7 @@ pullchain.fun`;
             <>
               <MintButton
                 onMint={handleMint}
-                disabled={!wallets[0]}
+                disabled={!wallets[0] || !eligible}
                 mintedLabel={`${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)} Certificate Minted`}
               />
               <p style={{ fontFamily: 'var(--font-body)', fontSize: '9px', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--ink-tertiary)', textAlign: 'center', lineHeight: 1.8 }}>

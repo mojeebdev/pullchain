@@ -12,6 +12,7 @@ export async function getPrivyUser(req: Request) {
       issuer: 'privy.io',
       audience: process.env.NEXT_PUBLIC_PRIVY_APP_ID,
     });
+    if (typeof payload.sub !== 'string') return null;
     return {
       id: payload.sub as string,
       ...payload,

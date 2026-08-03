@@ -1,86 +1,51 @@
-// lib/auth.ts
+import { Prisma } from '@prisma/client';
 import { db } from './db';
 import { sendWelcomeEmail } from './email';
+import { getPrivyUser } from './privy-server';
+import { PrivyClient } from '@privy-io/node';
 
 function generateUsername(privyId: string): string {
-  const suffix = Math.random().toString(36).substring(2, 8);
-  return `anon_${privyId.slice(-6)}_${suffix}`;
+  return `anon_${privyId.slice(-6)}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export async function syncUserWithDatabase(privyUser: {
-  id: string;
-  wallet?: string;
-  email?: string;
-  username?: string;
-}) {
-  const { id: privyId, wallet, email, username: privyUsername } = privyUser;
-
- 
-  const existing = await db.user.findUnique({
-    where: { privy_id: privyId },
+export async function syncUserWithDatabase(identity: { id: string; wallet?: string; email?: string }) {
+  const existing = await db.user.findUnique({ where: { privy_id: identity.id } });
+  if (existing) return db.user.update({
+    where: { id: existing.id },
+    data: { wallet: identity.wallet || undefined, email: identity.email || undefined },
   });
 
-  if (existing) {
-    
-    return db.user.update({
-      where: { privy_id: privyId },
-      data: {
-        wallet: wallet || undefined,
-        email: email || undefined,
-        ...(privyUsername && !privyUsername.startsWith('anon_') 
-          ? { username: privyUsername } 
-          : {}),
-        updated_at: new Date(),
-      },
-    });
-  }
-
- 
-  let finalUsername = privyUsername || generateUsername(privyId);
-  let attempts = 0;
-
-  while (attempts < 5) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const username = generateUsername(identity.id);
     try {
-      const newUser = await db.user.create({
-        data: {
-          privy_id: privyId,
-          wallet: wallet || undefined,
-          email: email || undefined,
-          username: finalUsername,
-          avatar_seed: Math.random().toString(36).substring(7),
-        },
-      });
-
-      
-      if (email) {
-        sendWelcomeEmail(email, finalUsername).catch((err) => {
-          console.error('Failed to send welcome email:', err);
-        });
-      }
-
-      console.log(`✅ New user created & welcomed: ${finalUsername}`);
-      return newUser;
-
-    } catch (err: any) {
-      if (err?.code === 'P2002' && attempts < 4) {
-       
-        attempts++;
-        finalUsername = generateUsername(privyId);
-        continue;
-      }
-      console.error('User creation failed:', err);
-      throw err;
+      const user = await db.user.create({ data: { privy_id: identity.id, wallet: identity.wallet, email: identity.email, username } });
+      if (identity.email) sendWelcomeEmail(identity.email, username).catch(() => undefined);
+      return user;
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002' || attempt === 4) throw error;
     }
   }
-
-  throw new Error('Failed to create user after 5 attempts');
+  throw new Error('Unable to create user');
 }
 
-
-export async function getUserByPrivyId(privyId: string) {
-  return db.user.findUnique({ where: { privy_id: privyId } });
+export async function requireAuthenticatedUser(request: Request) {
+  const privyUser = await getPrivyUser(request);
+  if (!privyUser) return null;
+  const user = await db.user.findUnique({ where: { privy_id: privyUser.id } });
+  return user ? { user, privyId: privyUser.id } : null;
 }
 
-export async function getUserById(userId: string) {
-  return db.user.findUnique({ where: { id: userId } });
+export async function verifiedPrivyIdentity(request: Request) {
+  const token = request.headers.get('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const verified = await getPrivyUser(request);
+  if (!token || !verified) return null;
+  const client = new PrivyClient({ appId: process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? '', appSecret: process.env.PRIVY_APP_SECRET ?? '' });
+  const raw = await client.users().get({ id_token: token }) as unknown as { id: string; linked_accounts?: Array<{ type?: string; address?: string; email?: string }> };
+  if (raw.id !== verified.id) return null;
+  const accounts = raw.linked_accounts ?? [];
+  return {
+    id: raw.id,
+    wallet: accounts.find((account) => account.type === 'wallet')?.address,
+    email: accounts.find((account) => account.type === 'email')?.email,
+  };
 }

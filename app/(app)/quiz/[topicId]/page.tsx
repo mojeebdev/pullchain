@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, use } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { usePrivy } from '@privy-io/react-auth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { easyWords }   from '@/lib/words/easy';
 import { mediumWords } from '@/lib/words/medium';
@@ -30,6 +31,7 @@ export default function QuizPage({
 }) {
   const { topicId } = use(params);
   const router      = useRouter();
+  const { getAccessToken } = usePrivy();
   const search      = useSearchParams();
 
   const difficulty = (search.get('difficulty') ?? 'easy') as Difficulty;
@@ -114,16 +116,16 @@ export default function QuizPage({
     const passed    = score >= PASS_THRESHOLD;
 
     try {
-      await fetch('/api/quiz/submit', {
+      const token = await getAccessToken();
+      await fetch(`/api/session/${sessionId}/attempt`, {
         method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          sessionId,
-          topicId,
-          answers: finalAnswers,
-          score,
-          passed,
-          timeTaken,
+          topic_id: topicId,
+          answers: finalAnswers.map((selectedIndex, index) => ({ questionId: questions[index]?.id ?? `question-${index}`, selectedIndex: selectedIndex >= 0 ? selectedIndex : null, correct: selectedIndex === questions[index]?.correctIndex, responseTimeMs: Math.round((timeTaken * 1000) / Math.max(finalAnswers.length, 1)) })),
+          correctCount: score,
+          totalQuestions: questions.length,
+          totalTimeMs: timeTaken * 1000,
         }),
       });
     } catch (e) {

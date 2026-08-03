@@ -14,7 +14,7 @@ interface User {
 }
 
 export function useUser() {
-  const { user: privyUser, ready } = usePrivy(); 
+  const { user: privyUser, ready, getAccessToken } = usePrivy();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const syncedRef = useRef<string | null>(null);
@@ -38,14 +38,11 @@ export function useUser() {
     const syncUser = async () => {
       try {
         setLoading(true);
+        const token = await getAccessToken();
         const response = await fetch('/api/auth/sync', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            privyId: privyUser.id,
-            wallet: privyUser.wallet?.address,
-            email: privyUser.email?.address,
-          }),
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({}),
         });
 
         if (response.ok) {
@@ -63,7 +60,7 @@ export function useUser() {
     };
 
     syncUser();
-  }, [privyUser?.id, ready]); 
+  }, [privyUser?.id, ready, getAccessToken]);
 
  
   return { user, loading: !ready || loading, privyUser, ready };

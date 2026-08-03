@@ -29,7 +29,7 @@ function slangToWord(s: SlangWord): Word {
     definition:    s.definition,
     useCase:       s.origin,
     trenchExample: s.example,
-    difficulty:    'elite' as any,
+    difficulty:    'elite',
     distractors:   s.distractors,
   };
 }
@@ -116,7 +116,7 @@ export default function ElitePage() {
       try {
         const res  = await authFetch('/api/session', {
           method: 'POST',
-          body: JSON.stringify({ difficulty: 'easy' }), // reuse easy slot for elite
+          body: JSON.stringify({ difficulty: 'easy', mode: 'elite' }),
         });
         const data = await res.json();
         if (data.session) setSessionId(data.session.id);
@@ -135,42 +135,34 @@ export default function ElitePage() {
     } catch (e) { console.error('updateSession:', e); }
   }, [sessionId, authFetch]);
 
-  const saveAttempt = useCallback(async (word: Word, correct: number, passed: boolean) => {
+  const saveAttempt = useCallback(async (word: Word, result: { correctCount: number; totalQuestions: number; totalTimeMs: number; answers: Array<{ questionId: string; selectedIndex: number | null; correct: boolean; responseTimeMs: number }> }) => {
     if (!sessionId) return;
     try {
       await authFetch(`/api/session/${sessionId}/attempt`, {
         method: 'POST',
         body: JSON.stringify({
-          topic_id:   word.id,
-          difficulty: 'easy',
-          answers:    {},
-          score:      correct,
-          passed,
-          time_taken: 0,
+          topic_id: word.id,
+          ...result,
         }),
       });
     } catch (e) { console.error('saveAttempt:', e); }
   }, [sessionId, authFetch]);
 
-  const saveLeaderboard = useCallback(async (score: number) => {
+  const saveLeaderboard = useCallback(async () => {
     if (leaderboardSavedRef.current) return;
     leaderboardSavedRef.current = true;
     try {
-      const elapsed = Math.floor((Date.now() - sessionStartRef.current) / 1000);
       await authFetch('/api/leaderboard', {
         method: 'POST',
         body: JSON.stringify({
-          difficulty: 'easy',
-          mode:       'elite',
-          score,
-          timeTaken:  elapsed,
+          sessionId,
         }),
       });
     } catch (e) {
       leaderboardSavedRef.current = false;
       console.error('saveLeaderboard:', e);
     }
-  }, [authFetch]);
+  }, [sessionId, authFetch]);
 
   const isBlockDangerous = useCallback(
     (blockId: string) => {
@@ -194,7 +186,8 @@ export default function ElitePage() {
   );
 
   const handleQuizComplete = useCallback(
-    async (correct: number, total: number) => {
+    async (result: { correctCount: number; totalQuestions: number; totalTimeMs: number; answers: Array<{ questionId: string; selectedIndex: number | null; correct: boolean; responseTimeMs: number }> }) => {
+      const correct = result.correctCount;
       const damage         = STABILITY_DAMAGE[correct] ?? 0;
       const dangerous      = activeBlockId ? isBlockDangerous(activeBlockId) : false;
       const totalDamage    = damage + (dangerous ? DANGEROUS_BONUS : 0);
@@ -217,7 +210,7 @@ export default function ElitePage() {
       setTotalCorrect(newCorrect);
       setPulledCount(newPulledCount);
 
-      if (activeWord) await saveAttempt(activeWord, correct, passed);
+      if (activeWord) await saveAttempt(activeWord, result);
 
       if (newStability <= 0 || newLives <= 0) {
         await updateSession({
@@ -225,7 +218,7 @@ export default function ElitePage() {
           score: newCorrect, words_seen: updatedWordsSeen,
           status: 'failed', ended_at: new Date().toISOString(),
         });
-        if (newPulledCount >= MIN_PULLS) await saveLeaderboard(newCorrect);
+        if (newPulledCount >= MIN_PULLS) await saveLeaderboard();
         setGameResult({ survived: false, pulledCount: newPulledCount, totalCorrect: newCorrect });
         setPhase('result');
         setActiveBlockId(null);
@@ -238,7 +231,7 @@ export default function ElitePage() {
           score: newCorrect, words_seen: updatedWordsSeen,
           status: 'completed', ended_at: new Date().toISOString(),
         });
-        await saveLeaderboard(newCorrect);
+        await saveLeaderboard();
         setGameResult({ survived: true, pulledCount: newPulledCount, totalCorrect: newCorrect });
         setPhase('result');
         setActiveBlockId(null);
@@ -265,7 +258,7 @@ export default function ElitePage() {
     try {
       const res  = await authFetch('/api/session', {
         method: 'POST',
-        body: JSON.stringify({ difficulty: 'easy' }),
+          body: JSON.stringify({ difficulty: 'easy', mode: 'elite', restart: true }),
       });
       const data = await res.json();
       if (data.session) setSessionId(data.session.id);

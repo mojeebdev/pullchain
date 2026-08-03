@@ -32,6 +32,11 @@ enum LeaderboardMode {
   elite
 }
 
+enum GameMode {
+  learning
+  elite
+}
+
 // ── MODELS ─────────────────────────────────────────────
 model User {
   id           String   @id @default(cuid())
@@ -75,6 +80,7 @@ model Session {
   id                  String        @id @default(cuid())
   user_id             String
   difficulty          Difficulty
+  mode                GameMode       @default(learning)
   lives               Int           @default(3)
   stability           Int           @default(100)
   current_block_index Int           @default(0)
@@ -92,6 +98,7 @@ model Session {
 
   @@index([user_id])
   @@index([user_id, status])
+  @@index([user_id, difficulty, mode, status])
   @@map("sessions")
 }
 

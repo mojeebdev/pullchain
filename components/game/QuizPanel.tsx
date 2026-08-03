@@ -64,7 +64,7 @@ function RichPrompt({ text }: { text: string }) {
 interface QuizPanelProps {
   word: Word;
   allWords: Word[];
-  onComplete: (correct: number, total: number) => void;
+  onComplete: (result: { correctCount: number; totalQuestions: number; totalTimeMs: number; answers: Array<{ questionId: string; selectedIndex: number | null; correct: boolean; responseTimeMs: number }> }) => void;
 }
 
 export default function QuizPanel({ word, allWords, onComplete }: QuizPanelProps) {
@@ -75,7 +75,9 @@ export default function QuizPanel({ word, allWords, onComplete }: QuizPanelProps
   const [finished,  setFinished]      = useState(false);
   const [timeLeft,  setTimeLeft]      = useState(TIMER_SECONDS);
   const [timedOut,  setTimedOut]      = useState(false);
+  const [answers,   setAnswers]       = useState<Array<{ questionId: string; selectedIndex: number | null; correct: boolean; responseTimeMs: number }>>([]);
   const timerRef                      = useRef<ReturnType<typeof setInterval> | null>(null);
+  const startedAtRef                  = useRef(Date.now());
 
   const current = questions[qIndex];
 
@@ -91,6 +93,7 @@ export default function QuizPanel({ word, allWords, onComplete }: QuizPanelProps
         setSelected(null);
         setTimedOut(false);
         setTimeLeft(TIMER_SECONDS);
+        startedAtRef.current = Date.now();
       } else {
         setFinished(true);
       }
@@ -107,6 +110,7 @@ export default function QuizPanel({ word, allWords, onComplete }: QuizPanelProps
           clearTimer();
           setTimedOut(true);
           setSelected(-1);
+          setAnswers((previous) => [...previous, { questionId: current.id, selectedIndex: null, correct: false, responseTimeMs: TIMER_SECONDS * 1000 }]);
           advance(false);
           return 0;
         }
@@ -121,6 +125,7 @@ export default function QuizPanel({ word, allWords, onComplete }: QuizPanelProps
     clearTimer();
     const correct = idx === current.correctIndex;
     setSelected(idx);
+    setAnswers((previous) => [...previous, { questionId: current.id, selectedIndex: idx, correct, responseTimeMs: Date.now() - startedAtRef.current }]);
     if (correct) setScore(s => s + 1);
     advance(correct);
   }
@@ -158,7 +163,7 @@ export default function QuizPanel({ word, allWords, onComplete }: QuizPanelProps
 
         <div style={{ marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <button
-            onClick={() => onComplete(score, questions.length)}
+            onClick={() => onComplete({ correctCount: score, totalQuestions: questions.length, totalTimeMs: answers.reduce((sum, answer) => sum + answer.responseTimeMs, 0), answers })}
             style={{ width: '100%', padding: '14px', background: passed ? '#7C3AED' : 'var(--void-04)', color: 'white', fontFamily: 'var(--font-display)', fontSize: '13px', fontWeight: 600, letterSpacing: '-0.01em', border: 'none', cursor: 'pointer' }}
           >
             Continue →

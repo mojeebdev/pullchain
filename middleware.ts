@@ -1,7 +1,7 @@
 // middleware.ts
 import { NextRequest, NextResponse } from 'next/server';
 
-const publicRoutes = ['/', '/login'];
+const publicRoutes = ['/', '/login', '/about', '/privacy', '/terms', '/robots.txt', '/sitemap.xml', '/llms.txt'];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -28,7 +28,8 @@ export function middleware(request: NextRequest) {
   if (!token) {
     const loginUrl = new URL('/login', request.url);
    
-    loginUrl.searchParams.set('redirect_after', pathname);
+    const redirectAfter = pathname.startsWith('/') && !pathname.startsWith('//') ? `${pathname}${request.nextUrl.search}` : '/dashboard';
+    loginUrl.searchParams.set('redirect_after', redirectAfter);
     return NextResponse.redirect(loginUrl);
   }
 

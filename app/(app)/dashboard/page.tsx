@@ -45,7 +45,7 @@ function resolveTopicName(topicId: string): string {
 }
 
 export default function DashboardPage() {
-  const { user: rawUser, loading, privyUser } = useUser();
+  const { user: rawUser, loading } = useUser();
   const { logout, getAccessToken } = usePrivy();
   const { wallets } = useWallets();
   const router = useRouter();
@@ -76,7 +76,8 @@ export default function DashboardPage() {
 
   const fetchProgress = async () => {
     try {
-      const r = await fetch(`/api/progress?userId=${rawUser?.id}&t=${Date.now()}`, { cache: 'no-store' });
+      const token = await getAccessToken();
+      const r = await fetch(`/api/progress?t=${Date.now()}`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
       if (r.ok) {
         const d = await r.json();
         setProgress(d.progress ?? []);
@@ -107,10 +108,11 @@ export default function DashboardPage() {
     }
     setSavingUsername(true);
     try {
-      const res = await fetch('/api/auth/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ privyId: privyUser?.id, username: newUsername.trim() }),
+      const token = await getAccessToken();
+      const res = await fetch('/api/profile/username', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ username: newUsername.trim() }),
       });
       if (res.ok) {
         const d = await res.json();
@@ -145,17 +147,14 @@ export default function DashboardPage() {
               walletAddress={rawUser?.wallet ?? undefined}
               initialUsername=""
               onSave={async ({ username }) => {
-                const res = await fetch('/api/auth/sync', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    privyId: privyUser?.id,
-                    wallet:  privyUser?.wallet?.address,
-                    email:   privyUser?.email?.address,
-                    username,
-                  }),
+                const token = await getAccessToken();
+                const res = await fetch('/api/profile/username', {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({ username }),
                 });
-                if (res.ok) window.location.reload();
+                if (!res.ok) throw new Error('That username is unavailable or invalid');
+                window.location.reload();
               }}
             />
           </div>
