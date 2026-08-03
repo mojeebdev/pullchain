@@ -2,111 +2,90 @@
 
 > Pull blocks. Master crypto. Own your knowledge.
 
-PullChain is a gamified Web3 education platform built on Base Mainnet. Players pull blocks from a Jenga-style tower, learn real crypto concepts through topic cards, pass quizzes, and mint soulbound NFT certificates on Base as permanent, on-chain proof of knowledge.
+PullChain is a production gamified Web3 education app on Base Mainnet.
+Players pull blocks from a Jenga tower, study topic cards, answer quizzes, and mint soulbound ERC-721 certificates.
 
-- Live app: https://pullchain.fun
+- Live: https://pullchain.fun
 - Contract: https://basescan.org/address/0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3
-- Chain: Base Mainnet
-- Builder: Mojeeb Titilayo (@MojeebMotion) — BlindspotLab
+- Chain: Base Mainnet (8453)
+- Builder: Mojeeb Titilayo (@MojeebMotion), founder of BlindspotLab
+- Contract audit: not formally audited unless separate evidence is published
 
----
+## Game thresholds
 
-## How It Works
+Source of truth: lib/game-config.ts
 
-1. A Jenga tower of 32 blocks is generated each session, randomly drawn from a pool of 500+ real crypto topics.
-2. The player pulls a block. A topic card appears with a definition, use case, and trench example.
-3. The player answers 4 multiple-choice questions about the topic.
-4. Correct answers reduce stability damage. Wrong answers damage the tower and cost lives.
-5. Survive long enough (16–32 blocks depending on difficulty) and earn a soulbound NFT certificate.
+- Easy learning: 36 blocks, certificate at 16 pulls
+- Medium learning: 36 blocks, certificate at 24 pulls
+- Hard learning: 36 blocks, certificate at 36 pulls
+- Elite slang: 18 blocks, clear at 18 pulls (leaderboard only; no NFT)
 
----
+Shared rules:
 
-## Difficulty Tiers
+- 4 MCQ questions per block
+- Pass threshold for progress/streak: >= 3 correct
+- Lose a life only on 0/4
+- Stability damage by correct count: 22, 14, 8, 3, 0
+- Last block in row: +5 stability damage
+- 3 lives, start stability 100
 
-- **Easy** — Wallets, gas, NFTs, market basics. Victory at 16 blocks. Rewards soulbound ERC-721 cert.
-- **Medium** — DeFi, AMMs, liquidations, MEV, oracles. Victory at 24 blocks. Rewards soulbound ERC-721 cert.
-- **Hard** — ZK proofs, EVM internals, consensus research. Victory at 32 blocks. Rewards soulbound ERC-721 cert.
-- **Elite** — CT slang, degen culture, crypto vocabulary. Victory at 32 blocks. Requires Easy certificate to enter. Rewards leaderboard glory.
+Elite is separate from Easy learning progress (session.mode = elite).
+Elite access requires a minted Easy certificate (DB and/or on-chain hasCertificate).
 
----
+## Auth and integrity
 
-## Certificate System
+- Privy bearer tokens verified server-side
+- /api/auth/sync does not trust browser-supplied identity fields
+- Session/progress/certificate/leaderboard mutations are ownership-scoped
+- Quiz answers re-scored server-side from word bank + selected option text
+- Lives, stability, score, completion/failure computed on server
+- Progress is derived from learning-mode quiz attempts only
+- Certificate mint recording verifies Base tx receipt, sender, contract, CertificateMinted event, difficulty, token id
+- Duplicate user+difficulty certs and duplicate tx hashes rejected
 
-Certificates are soulbound ERC-721 tokens on Base Mainnet — one per wallet per difficulty, permanently non-transferable. Each token stores the difficulty level and quiz score on-chain. Minting is done via Privy embedded wallets; no MetaMask required.
+## Sessions and resume
 
-The smart contract exposes:
-- `mint(uint8 difficultyLevel, uint256 score)` — mint a certificate
-- `hasCertificate(address holder, uint8 difficulty)` — used to gate Elite Mode
-- `tokenIdOf(address holder, uint8 difficulty)` — get a user's token ID
+- Each session stores seed + ordered topic_ids
+- Topic order and quiz option shuffle use seeded Fisher-Yates
+- POST /api/session resumes the active session for user+difficulty+mode unless restart=true
+- restart=true ends the prior active session and creates a new one
+- Resume restores topic order, words_seen, score, lives, stability, attempts
 
-Difficulty encoding: 0 = easy, 1 = medium, 2 = hard.
+## API surface
 
----
+- POST /api/auth/sync
+- PATCH /api/profile/username
+- POST /api/session
+- GET /api/session/active
+- GET /api/session/[id]
+- POST /api/session/[id]/attempt
+- GET /api/progress (POST disabled)
+- GET /api/certificate/eligibility?difficulty=
+- GET|POST /api/certificate/mint
+- GET|POST /api/leaderboard
+- GET /api/nft/[tokenId]
+- GET /api/nft/image/[tokenId]
+- POST /api/quiz/submit (410 — use session attempt)
 
-## Game Mechanics
+## Contract boundary (PullChainCert)
 
-- 36 blocks per game, randomly selected each session
-- Stability damage per quiz: 22% (0/4) → 14% (1/4) → 8% (2/4) → 3% (3/4) → 0% (4/4)
-- Last-block-in-row bonus: +5% damage
-- 3 lives per session — lose one on a 0/4 quiz score
-- Session state (lives, stability, score, words seen) is persisted in the database
-- Sessions are resumable from the user dashboard
+- Soulbound ERC-721: transfers and approvals revert
+- One certificate per wallet per difficulty (Easy/Medium/Hard)
+- Invalid difficulty reverts
+- tokenIdOf / getCertificate / hasCertificate for lookups
+- tokenURI = metadata base URI + tokenId + .json
+- mint(uint8 difficultyLevel, uint256 score) is open on-chain; app enforces eligibility when recording mints
+- Do not redeploy or upgrade from app changes
 
----
+## Word banks
 
-## Quiz System
+- easy/medium/hard: ~500 topics each for learning modes
+- slang: ~150 terms for elite mode only
 
-Each block generates 4 MCQ questions automatically:
-1. Definition match — "What does [term] mean?"
-2. Category identification — "Which category is [term] in?"
-3. Use case scenario — "Which scenario shows [term] in action?"
-4. Trench example — "Spot the term: [trenchExample]"
+## Stack
 
-Distractors are pre-authored per word (3 per word). Passing score: 4/4 correct = 0% stability damage.
+Next.js App Router, TypeScript, Privy, wagmi/viem, Prisma/Postgres, Zod, Resend (optional), Vitest, Vercel
 
----
+## Builder bio
 
-## Word System
-
-PullChain has a library of 1,500+ crypto topics across 4 word sets:
-- `easy.ts` — 500+ crypto fundamentals
-- `medium.ts` — 500+ DeFi and protocol topics
-- `hard.ts` — 500+ advanced research topics
-- `slang.ts` — 150 crypto slang and CT culture terms (used in Elite Mode)
-
----
-
-## Tech Stack
-
-- **Frontend**: Next.js 15, TypeScript, Framer Motion
-- **Auth & Wallets**: Privy (embedded EVM wallets), Wagmi, Viem
-- **Blockchain**: Base Mainnet, soulbound ERC-721
-- **Database**: Supabase (PostgreSQL) + Prisma 7
-- **Email**: Resend (welcome emails)
-- **Deployment**: Vercel
-
----
-
-## Key Pages
-
-- `/` — Landing page
-- `/login` — Privy authentication
-- `/dashboard` — User stats, progress, active session resume
-- `/learn` — Difficulty selector
-- `/learn/[difficulty]` — Main Jenga game (easy | medium | hard)
-- `/elite` — Elite Slang Jenga (gated by Easy certificate)
-- `/certificate` — View earned certificates
-- `/certificate/mint` — Mint soulbound NFT on Base
-- `/leaderboard` — Global rankings by difficulty and mode
-- `/about` — About PullChain
-
----
-
-## Builder
-
-Built live in public by **Mojeeb Titilayo** — AI Native Indie Developer and founder of BlindspotLab, an AI-native build studio.
-
-- X / Twitter: https://x.com/MojeebMotion
-- Portfolio: https://mojeeb.xyz
-- Studio: https://blindspotlab.xyz
-- Support: hello@pullchain.fun
+Full-stack Web3 and AI Product Engineer. Founder of BlindspotLab. Designs and ships production applications across smart contracts, embedded wallets, authentication, backend systems and user-facing products.

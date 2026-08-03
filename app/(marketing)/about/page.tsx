@@ -19,7 +19,7 @@ const TEAM = [
     role: 'Founder & Builder',
     handle: '@MojeebMotion',
     href: 'https://x.com/MojeebMotion',
-    bio: 'AI Native Developr, & Senior Vibe Coder. BlindspotLab founder. 20+ products shipped across Web3, AI, and SaaS. Building in public from Lagos, Nigeria.',
+    bio: 'Full-stack Web3 and AI Product Engineer. Founder of BlindspotLab. I design and ship production applications across smart contracts, embedded wallets, authentication, backend systems and user-facing products.',
   },
 ];
 

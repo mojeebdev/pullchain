@@ -2,426 +2,229 @@
 
 > Pull blocks. Master crypto. Own your knowledge.
 
-PullChain is a gamified Web3 education platform built on Base. Players pull blocks from a Jenga-style tower, learn real crypto concepts through topic cards, pass quizzes, and mint soulbound NFT certificates on Base Mainnet as permanent, on-chain proof of knowledge.
+PullChain is a gamified Web3 education app on **Base Mainnet**. Players pull blocks from a Jenga-style tower, learn real crypto topics, pass quizzes, and mint **soulbound ERC-721 certificates** as non-transferable on-chain proof of knowledge.
 
-Built live in public by [@MojeebMotion](https://x.com/MojeebMotion) — founder of [BlindspotLab](https://blindspotlab.xyz).
+- **Live:** [pullchain.fun](https://pullchain.fun)
+- **Contract:** [`0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3`](https://basescan.org/address/0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3) (Base)
+- **Builder:** [Mojeeb Titilayo](https://x.com/MojeebMotion) — BlindspotLab
 
-[![Live](https://img.shields.io/badge/Live-pullchain.fun-7C3AED?style=flat-square)](https://pullchain.fun)
-[![Base](https://img.shields.io/badge/Chain-Base_Mainnet-0052FF?style=flat-square)](https://basescan.org)
-[![Contract](https://img.shields.io/badge/Contract-0x5b9e...0e3b3-00FF9D?style=flat-square)](https://basescan.org/address/0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3)
-
----
-
-## Table of Contents
-
-- [What It Is](#what-it-is)
-- [Core Mechanics](#core-mechanics)
-- [Difficulty Tiers](#difficulty-tiers)
-- [Certificate System](#certificate-system)
-- [Tech Stack](#tech-stack)
-- [Database Schema](#database-schema)
-- [API Routes](#api-routes)
-- [Pages](#pages)
-- [Word System](#word-system)
-- [Quiz Generation](#quiz-generation)
-- [Smart Contract](#smart-contract)
-- [Environment Variables](#environment-variables)
-- [Local Development](#local-development)
-- [Deployment](#deployment)
-- [Builder](#builder)
+This repository is production software. The certificate contract is **not** formally audited unless separate audit evidence is published.
 
 ---
 
-## What It Is
+## Game thresholds (source of truth)
 
-Most crypto education is passive — articles, videos, threads. PullChain makes it active and consequential.
+Defined in `lib/game-config.ts`:
 
-Each block in the Jenga tower is a real Web3 topic. Pull a block, read the definition and trench example, answer 4 questions correctly, and keep the tower standing. Fail too many and your stability hits zero. Stay alive long enough and you unlock a soulbound NFT certificate on Base — permanent, non-transferable proof that you actually know your stuff.
+| Mode | Tower size | Clear / certificate threshold |
+|------|------------|-------------------------------|
+| **Easy** (learning) | 36 | **16** |
+| **Medium** (learning) | 36 | **24** |
+| **Hard** (learning) | 36 | **36** |
+| **Elite** (slang) | 18 | **18** (leaderboard only, no cert) |
 
-The full learning path:
+### Shared rules
 
-Each tier unlocks the next. Elite Mode requires a minted Easy certificate to enter.
+| Rule | Value |
+|------|--------|
+| Quiz questions per block | 4 |
+| Quiz pass (progress / streak) | ≥ **3**/4 correct |
+| Life loss | Only on **0**/4 correct |
+| Starting lives | 3 |
+| Starting stability | 100 |
+| Stability damage by correct count | 22, 14, 8, 3, 0 |
+| Last-in-row dangerous bonus | +5 stability damage |
+| Elite access | Minted **Easy** certificate (DB record and/or on-chain `hasCertificate`) |
 
----
-
-## Core Mechanics
-
-| Mechanic | Detail |
-|---|---|
-| Blocks per game | 18, randomly selected from 500+ pool each session |
-| Per block | Topic card → 4-question MCQ quiz |
-| Stability damage | 22% (0/4) → 14% (1/4) → 8% (2/4) → 3% (3/4) → 0% (4/4) |
-| Dangerous block bonus | +5% damage if block is the last remaining in its row |
-| Lives | 3 per session — lose one when you score 0/4 on a quiz |
-| Session state | Persisted in DB — lives, stability, score, words seen |
-| Randomization | Fisher-Yates shuffle on every game start and replay |
-| Resume | Active sessions resumable from the Dashboard |
-
----
-
-## Difficulty Tiers
-
-| Tier | Topics | Victory Threshold | Reward |
-|---|---|---|---|
-| **Easy** | Wallets, gas, NFTs, market basics | 10 blocks | Soulbound ERC-721 cert |
-| **Medium** | DeFi, AMMs, liquidations, MEV, oracles | 14 blocks | Soulbound ERC-721 cert |
-| **Hard** | ZK proofs, EVM internals, consensus research | 16 blocks | Soulbound ERC-721 cert |
-| **Elite** | CT slang, degen culture, crypto vocabulary | 18 blocks | Leaderboard glory |
-
-Elite Mode is gated — you must have minted your Easy certificate on Base to enter. The gate check is done server-side against the `certificates` table.
+Elite attempts use `mode: elite` and **never** write learning `Progress` rows.
 
 ---
 
-## Certificate System
+## Auth & security model
 
-Certificates are **soulbound ERC-721 tokens** on Base Mainnet.
+- **Privy** verifies access tokens server-side (`requireAuthenticatedUser` / `verifiedPrivyIdentity`).
+- `/api/auth/sync` derives identity **only** from the verified Privy token — browser identity fields are not trusted.
+- Session, progress, certificate, and leaderboard mutations require ownership of the authenticated user.
+- Quiz scoring is **server-authoritative**: selected option text is re-checked against the word bank. Client `correct` flags and scores are not trusted.
+- Session lives, stability, score, completion, and failure are computed on the server in `applyAttemptToSession`.
+- There is **no** free-form `PATCH` for game stats — state advances via `POST /api/session/[id]/attempt`.
+- Progress cannot be written directly (`POST /api/progress` → 405).
+- Certificate mint recording verifies Base receipt, sender, contract address, `CertificateMinted` event, difficulty, and token ID.
+- Duplicate certs per user/difficulty and duplicate `tx_hash` are rejected.
+- API errors never return raw stack traces, emails, wallets, or secrets.
 
-- One per wallet per difficulty — permanent and non-duplicable
-- Transfers are blocked at the contract level — forever
-- Each token stores the difficulty level and quiz score on-chain
-- Minting flow: game victory → `/certificate/mint` → Privy wallet → Base transaction → DB record
-- The `hasCertificate(address, uint8)` function is used as a gate for Elite Mode access
-- Contract: [`0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3`](https://basescan.org/address/0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3)
+### Known limitations
 
----
-
-## Tech Stack
-
-### Frontend
-
-| Tool | Usage |
-|---|---|
-| **Next.js 15** | App Router, Turbopack, server components |
-| **TypeScript** | Strict mode throughout |
-| **Framer Motion** | Tower animations, stability wobble, overlay transitions, result screens |
-| **Tailwind CSS** | Minimal utility usage for layout |
-
-### Auth & Wallets
-
-| Tool | Usage |
-|---|---|
-| **Privy** (`@privy-io/react-auth`) | Email login + embedded EVM wallet creation |
-| **Privy JWKS** (`jose`) | Server-side JWT verification via JWKS endpoint |
-| **Wagmi + Viem** | On-chain reads, writes, chain switching, contract simulation |
-
-Privy is configured to auto-create embedded EVM wallets for all users on login — no MetaMask required. External wallets (MetaMask, Coinbase Wallet) are also supported.
-
-### Blockchain
-
-| Tool | Usage |
-|---|---|
-| **Base Mainnet** | All on-chain activity |
-| **Soulbound ERC-721** | `PullChainCert.sol` — custom certificate contract |
-| **Coinbase Smart Wallet** | Supported via Privy embedded wallet |
-
-### Database
-
-| Tool | Usage |
-|---|---|
-| **Supabase** | Hosted PostgreSQL |
-| **Prisma 7** | ORM, schema management, `prisma.config.ts` with `defineConfig` |
-
-### Email
-
-| Tool | Usage |
-|---|---|
-| **Resend** | Transactional welcome emails on new user signup |
+- Quiz option **presentation** is still client-generated from a deterministic seed; integrity relies on matching **selected text** to the word bank, not on hiding the answer key from the browser.
+- Elite gate UI primarily checks the certificates API; server session create also enforces Easy cert (DB and on-chain when a wallet is present).
+- Contract is open mint for any wallet calling `mint` — game eligibility is enforced in the app DB layer when **recording** mints, not by an on-chain allowlist.
+- No formal smart-contract audit claimed.
 
 ---
 
-## Database Schema
+## Deterministic sessions & resume
 
-```prisma
-model User {
-  id          String   @id @default(cuid())
-  privy_id    String   @unique
-  wallet      String?  @unique
-  email       String?
-  username    String   @unique
-  avatar_seed String   @default(cuid())
-  created_at  DateTime @default(now())
-  updated_at  DateTime @updatedAt
-}
+On `POST /api/session`:
 
-model Session {
-  id                  String        @id @default(cuid())
-  user_id             String
-  difficulty          Difficulty
-  lives               Int           @default(3)
-  stability           Int           @default(100)
-  score               Int           @default(0)
-  words_seen          String[]      @default([])
-  status              SessionStatus @default(active)
-  started_at          DateTime      @default(now())
-  ended_at            DateTime?
-}
+1. A cryptographic **seed** and ordered **`topic_ids`** are stored on the session.
+2. Topic order uses seeded Fisher–Yates (`lib/seeded-random.ts`).
+3. If an **active** session exists for the same user + difficulty + mode and `restart` is not set, it is returned (`resumed: true`) — React Strict Mode cannot create duplicates.
+4. `restart: true` fails the prior active session and creates a new seed/topic order (replay).
 
-model QuizAttempt {
-  id         String   @id @default(cuid())
-  session_id String
-  topic_id   String
-  answers    Json
-  score      Int
-  passed     Boolean
-  time_taken Int
-  created_at DateTime @default(now())
-}
+Resume restores:
 
-model Progress {
-  id           String      @id @default(cuid())
-  user_id      String
-  difficulty   Difficulty
-  topic_id     String
-  status       TopicStatus @default(locked)
-  quiz_score   Int?
-  attempts     Int         @default(0)
-  completed_at DateTime?
-}
+- seed, topic order, pulled `words_seen`, score, lives, stability, status, quiz attempts
 
-model Certificate {
-  id           String     @id @default(cuid())
-  user_id      String
-  difficulty   Difficulty
-  score        Int
-  words_learned Int
-  tx_hash      String?
-  nft_token_id Int?
-  issued_at    DateTime   @default(now())
-  minted_at    DateTime?
-}
+---
 
-model LeaderboardEntry {
-  id         String          @id @default(cuid())
-  user_id    String
-  difficulty Difficulty
-  mode       LeaderboardMode @default(learning)
-  score      Int
-  time_taken Int?
-  created_at DateTime        @default(now())
-}
+## API routes
+
+| Method | Path | Notes |
+|--------|------|--------|
+| `POST` | `/api/auth/sync` | Create/update user from verified Privy identity |
+| `PATCH` | `/api/profile/username` | Zod username validation; conflict → 409 |
+| `POST` | `/api/session` | Create or resume session (`difficulty`, `mode`, `restart?`) |
+| `GET` | `/api/session/active` | Active session for user (optional difficulty/mode filters) |
+| `GET` | `/api/session/[id]` | Owned session + attempts |
+| `POST` | `/api/session/[id]/attempt` | Authoritative quiz attempt + state transition |
+| `GET` | `/api/progress` | Owned progress (read-only) |
+| `POST` | `/api/progress` | Disabled (405) |
+| `GET` | `/api/certificate/eligibility?difficulty=` | Authoritative eligibility |
+| `GET` | `/api/certificate/mint` | List owned certificates |
+| `POST` | `/api/certificate/mint` | Record verified on-chain mint |
+| `GET`/`POST` | `/api/leaderboard` | Read public ranks; write from owned **completed** session only |
+| `GET` | `/api/nft/[tokenId]` | Token metadata |
+| `GET` | `/api/nft/image/[tokenId]` | Dynamic cert image |
+| `POST` | `/api/quiz/submit` | Deprecated (410) — use session attempt |
+
+---
+
+## Schema summary (Prisma)
+
+- **User** — `privy_id`, optional wallet/email, unique `username`
+- **Session** — difficulty, `mode` (learning|elite), `seed`, `topic_ids[]`, lives, stability, score, streaks, `words_seen[]`, status
+- **QuizAttempt** — owned via session; structured answers JSON; server score/passed
+- **Progress** — learning only; unique `(user_id, topic_id, difficulty)`
+- **Certificate** — unique `(user_id, difficulty)`; unique `tx_hash` when set
+- **LeaderboardEntry** — difficulty + mode; score/time from completed sessions
+
+### Migrations
+
+```bash
+# Review SQL under prisma/migrations/, then on the target DB:
+pnpm exec prisma migrate deploy
 ```
 
-**Enums:**
-- `Difficulty`: `easy | medium | hard`
-- `TopicStatus`: `locked | unlocked | learned | passed`
-- `SessionStatus`: `active | completed | failed`
-- `LeaderboardMode`: `learning | elite`
+Do **not** use `prisma db push` against production.
+
+Additive migrations:
+
+1. `20260803000000_add_session_game_mode` — `sessions.mode`
+2. `20260803120000_session_seed_topic_ids` — `sessions.seed`, `sessions.topic_ids`, unique `certificates.tx_hash`
 
 ---
 
-## API Routes
+## Smart contract boundary (`contracts/src/PullChainCert.sol`)
 
-| Route | Method | Auth | Purpose |
-|---|---|---|---|
-| `/api/auth/sync` | POST | Public | Create or update user on Privy login, trigger welcome email |
-| `/api/session` | POST | Bearer | Create new session or resume active one |
-| `/api/session/[id]` | PATCH | Bearer | Update session state after each block pull |
-| `/api/session/[id]/attempt` | POST | Bearer | Save quiz attempt + upsert progress record |
-| `/api/session/active` | GET | Bearer | Fetch current active session for dashboard resume banner |
-| `/api/certificate/mint` | GET | Bearer | Fetch all certificates for authenticated user |
-| `/api/certificate/mint` | POST | Bearer | Create certificate record and record on-chain mint |
-| `/api/leaderboard` | GET | Public | Fetch leaderboard by difficulty and mode |
-| `/api/leaderboard` | POST | Bearer | Save score + time after game completion |
-| `/api/progress` | GET | Public | Fetch recent progress records for dashboard |
+Soulbound ERC-721 on Base:
 
-All `Bearer` routes verify the Privy JWT using JOSE JWKS verification against `https://auth.privy.io/api/v1/apps/{appId}/jwks.json`.
+| Behavior | Implementation |
+|----------|----------------|
+| One cert per wallet per difficulty | `hasCertificate[wallet][diff]`; `AlreadyMinted()` |
+| Invalid difficulty | `difficultyLevel > 2` → `InvalidDifficulty()` |
+| Non-transferable | All transfer/approve paths revert `Soulbound()` |
+| Token lookup | `tokenIdOf`, `getCertificate`, `ownerOf` |
+| Metadata | `tokenURI` = base URI + tokenId + `.json`; owner may `setMetadataURI` |
+| Mint event | `CertificateMinted(holder, tokenId, difficulty, score, issuedAt)` |
+
+Difficulty encoding: `0 = Easy`, `1 = Medium`, `2 = Hard`.
+
+**Do not redeploy or upgrade** this contract from app changes. App verification lives in `lib/chain.ts`.
+
+---
+
+## Environment
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `DATABASE_URL` | yes | Postgres (Prisma) |
+| `NEXT_PUBLIC_PRIVY_APP_ID` | yes | Privy client |
+| `PRIVY_APP_SECRET` | yes | Privy server verification |
+| `NEXT_PUBLIC_CONTRACT_ADDRESS` | yes | PullChainCert address |
+| `NEXT_PUBLIC_BASE_RPC` | optional | Base RPC (default public) |
+| `RESEND_API_KEY` | optional | Welcome email (lazy init; missing key must not break build) |
+| `EMAIL_FROM` | optional | Resend from-address |
+
+Never commit secrets. CI may inject build-time public/service placeholders only.
+
+---
+
+## Local development
+
+```bash
+pnpm install
+# configure .env
+pnpm exec prisma migrate deploy
+pnpm dev
+```
+
+### Checks
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+- **Node** 22 and **pnpm** 11 match GitHub Actions.
+- Tests: Vitest unit suite under `lib/*.test.ts` (validation, shuffle, resume state, quiz re-score, thresholds).
 
 ---
 
 ## Pages
 
-| Route | Description |
-|---|---|
-| `/` | Landing page with product overview |
-| `/login` | Privy authentication (email + wallet) |
-| `/dashboard` | User stats, recent progress, resume banner, wallet pill, sign out |
-| `/learn` | Difficulty selector with how-it-works breakdown |
-| `/learn/[difficulty]` | Main Jenga game — tower, HUD, topic card, quiz, result screen |
-| `/elite` | Elite Slang Jenga — gated by Easy certificate |
-| `/certificate` | View earned certificates + Elite Mode gate card |
-| `/certificate/mint` | Mint soulbound NFT on Base with copyable wallet address |
-| `/leaderboard` | Global rankings filterable by difficulty and mode |
-| `/about` | About the project |
-| `/privacy` | Privacy policy |
-| `/terms` | Terms of service |
+| Path | Role |
+|------|------|
+| `/` | Landing; unauthenticated users go to login before learning |
+| `/login` | Privy auth |
+| `/dashboard` | Stats / resume entry |
+| `/learn` | Difficulty selector |
+| `/learn/[difficulty]` | Learning Jenga (`easy` \| `medium` \| `hard`) |
+| `/learn/elite` | Elite slang mode (Easy cert gated) |
+| `/certificate`, `/certificate/mint` | View / mint certs |
+| `/leaderboard` | Rankings |
+| `/about`, `/privacy`, `/terms` | Marketing / legal |
 
 ---
 
-## Word System
+## Word banks
 
-/lib/words/
-├── easy.ts      — 500+ crypto fundamentals
-├── medium.ts    — 500+ DeFi and protocol topics
-├── hard.ts      — 500+ advanced research topics
-├── slang.ts     — 150 crypto slang and CT culture terms
-└── types.ts     — Word and SlangWord interfaces
-
-**`Word` interface:**
-```typescript
-interface Word {
-  id:            string;
-  term:          string;
-  category:      string;
-  definition:    string;
-  useCase:       string;
-  trenchExample: string;
-  difficulty:    Difficulty;
-  distractors:   [string, string, string];
-}
-```
-
-**`SlangWord` interface:**
-```typescript
-interface SlangWord {
-  id:          string;
-  slang:       string;
-  origin:      string;
-  definition:  string;
-  example:     string;
-  vibe:        'bullish' | 'bearish' | 'neutral' | 'chaotic';
-  difficulty:  'elite';
-  distractors: [string, string, string];
-}
-```
-
-For Elite Mode, `SlangWord` is adapted to the `Word` shape via a `slangToWord()` mapper so all game components work without modification:
-- `slang` → `term`
-- `origin` → `useCase`
-- `example` → `trenchExample`
+| File | Count (approx) | Use |
+|------|----------------|-----|
+| `lib/words/easy.ts` | 500 | Easy learning |
+| `lib/words/medium.ts` | 500 | Medium learning |
+| `lib/words/hard.ts` | 500 | Hard learning |
+| `lib/words/slang.ts` | 150 | Elite only |
 
 ---
 
-## Quiz Generation
+## Tech stack
 
-Each block automatically generates 4 MCQ questions:
-
-| # | Question Type | Prompt |
-|---|---|---|
-| 1 | Definition match | "What does **[term]** mean?" |
-| 2 | Category identification | "Which category is **[term]** in?" |
-| 3 | Use case scenario | "Which scenario shows **[term]** in action?" |
-| 4 | Trench example | "Spot the term: *[trenchExample]*" |
-
-- Distractors are pre-authored per word (3 per word) — not generated at runtime
-- Each question shuffles options on render
-- Correct index is recalculated after shuffle
-- Passing score: 4/4 correct = 0% stability damage; 0/4 = 22% damage + lose a life
-
----
-
-## Smart Contract
-
-**`PullChainCert.sol`** — Soulbound ERC-721 on Base Mainnet
-
-```solidity
-function mint(uint8 difficultyLevel, uint256 score) external
-function hasCertificate(address holder, uint8 difficulty) external view returns (bool)
-function tokenIdOf(address holder, uint8 difficulty) external view returns (uint256)
-```
-
-| Property | Detail |
-|---|---|
-| Standard | ERC-721 (soulbound) |
-| Network | Base Mainnet |
-| Supply | Unlimited — one per wallet per difficulty |
-| Transferability | Permanently blocked — reverts on transfer attempt |
-| Address | `0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3` |
-| Difficulty encoding | `0 = easy`, `1 = medium`, `2 = hard` |
-
----
-
-## Environment Variables
-
-```env
-# Privy
-NEXT_PUBLIC_PRIVY_APP_ID=pk_...
-PRIVY_APP_SECRET=sk_...
-
-# Database
-DATABASE_URL=postgresql://...
-
-# Email
-RESEND_API_KEY=re_...
-
-# Blockchain
-NEXT_PUBLIC_CONTRACT_ADDRESS=0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3
-NEXT_PUBLIC_BASE_RPC=https://mainnet.base.org
-```
-
----
-
-## Local Development
-
-```bash
-# Clone the repo
-git clone https://github.com/your-org/pullchain
-cd pullchain
-
-# Install dependencies
-pnpm install
-
-# Set up environment variables
-cp .env.example .env.local
-# Fill in all values in .env.local
-
-# Push database schema to Supabase
-DATABASE_URL="your_connection_string" npx prisma db push
-
-# Generate Prisma client
-npx prisma generate
-
-# Start development server
-pnpm dev
-```
-
-The app will be running at `http://localhost:3000`.
-
----
-
-## Deployment
-
-PullChain is deployed on **Vercel**.
-
-1. Connect your GitHub repo to a new Vercel project
-2. Add all environment variables in the Vercel dashboard under **Settings → Environment Variables**
-3. The build command runs Prisma generation automatically:
-
-```json
-{
-  "scripts": {
-    "build": "prisma generate && next build"
-  }
-}
-```
-
-4. Deploy — Vercel handles the rest
+- Next.js (App Router) + TypeScript + Framer Motion
+- Privy + wagmi/viem (Base)
+- Prisma 7 + PostgreSQL
+- Zod trust boundaries
+- Resend (optional email)
+- Vitest + ESLint + GitHub Actions CI
+- Vercel deployment
 
 ---
 
 ## Builder
 
-Built live in public by **Mojeeb Titilayo** (mojeeb.eth) — AI Native Indie Developer, & Senior Vibe Coder and founder of [BlindspotLab](https://blindspotlab.xyz), an AI-native build studio.
+**Mojeeb Titilayo** — Full-stack Web3 and AI Product Engineer. Founder of BlindspotLab. Designs and ships production applications across smart contracts, embedded wallets, authentication, backend systems and user-facing products.
 
-Prompt engineering is a core stack component — all quiz questions, distractor quality, topic card copy, and word data is the result of deliberately engineered prompts. Not generic LLM output.
-
-| | |
-|---|---|
-| X / Twitter | [@MojeebMotion](https://x.com/MojeebMotion) |
-| Portfolio | [mojeeb.xyz](https://mojeeb.xyz) |
-| Studio | [blindspotlab.xyz](https://blindspotlab.xyz) |
-| Support | hello@pullchain.fun |
-
----
-
-## Links
-
-| | |
-|---|---|
-| 🌐 Live App | [pullchain.fun](https://pullchain.fun) |
-| 🐦 X | [@PullChainFun](https://x.com/PullChainFun) |
-| 🔗 Contract | [Basescan](https://basescan.org/address/0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3) |
-| 📧 Support | hello@pullchain.fun |
-
----
-
-> Pull blocks. Master crypto. Own your knowledge.
+- X: [@MojeebMotion](https://x.com/MojeebMotion)
+- Portfolio: [mojeeb.xyz](https://mojeeb.xyz)
+- Studio: [blindspotlab.xyz](https://blindspotlab.xyz)
