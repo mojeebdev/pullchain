@@ -17,8 +17,8 @@ const TEAM = [
   {
     name: 'Mojeeb Titilayo',
     role: 'Founder & Builder',
-    handle: '@mojeebeth',
-    href: 'https://x.com/mojeebeth',
+    handle: '@MojeebMotion',
+    href: 'https://x.com/MojeebMotion',
     bio: 'AI Native Developr, & Senior Vibe Coder. BlindspotLab founder. 20+ products shipped across Web3, AI, and SaaS. Building in public from Lagos, Nigeria.',
   },
 ];

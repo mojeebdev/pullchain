@@ -7,7 +7,7 @@ PullChain is a gamified Web3 education platform built on Base Mainnet. Players p
 - Live app: https://pullchain.fun
 - Contract: https://basescan.org/address/0x5b9e85bbee0ba7abc3f69833bf97ea8799e0e3b3
 - Chain: Base Mainnet
-- Builder: Mojeeb Titilayo (@mojeebeth) — BlindspotLab
+- Builder: Mojeeb Titilayo (@MojeebMotion) — BlindspotLab
 
 ---
 
@@ -106,7 +106,7 @@ PullChain has a library of 1,500+ crypto topics across 4 word sets:
 
 Built live in public by **Mojeeb Titilayo** — AI Native Indie Developer and founder of BlindspotLab, an AI-native build studio.
 
-- X / Twitter: https://x.com/mojeebeth
+- X / Twitter: https://x.com/MojeebMotion
 - Portfolio: https://mojeeb.xyz
 - Studio: https://blindspotlab.xyz
 - Support: hello@pullchain.fun

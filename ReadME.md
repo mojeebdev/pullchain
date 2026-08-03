@@ -4,7 +4,7 @@
 
 PullChain is a gamified Web3 education platform built on Base. Players pull blocks from a Jenga-style tower, learn real crypto concepts through topic cards, pass quizzes, and mint soulbound NFT certificates on Base Mainnet as permanent, on-chain proof of knowledge.
 
-Built live in public by [@mojeebeth](https://x.com/mojeebeth) — founder of [BlindspotLab](https://blindspotlab.xyz).
+Built live in public by [@MojeebMotion](https://x.com/MojeebMotion) — founder of [BlindspotLab](https://blindspotlab.xyz).
 
 [![Live](https://img.shields.io/badge/Live-pullchain.fun-7C3AED?style=flat-square)](https://pullchain.fun)
 [![Base](https://img.shields.io/badge/Chain-Base_Mainnet-0052FF?style=flat-square)](https://basescan.org)
@@ -406,7 +406,7 @@ Prompt engineering is a core stack component — all quiz questions, distractor 
 
 | | |
 |---|---|
-| X / Twitter | [@mojeebeth](https://x.com/mojeebeth) |
+| X / Twitter | [@MojeebMotion](https://x.com/MojeebMotion) |
 | Portfolio | [mojeeb.xyz](https://mojeeb.xyz) |
 | Studio | [blindspotlab.xyz](https://blindspotlab.xyz) |
 | Support | hello@pullchain.fun |
