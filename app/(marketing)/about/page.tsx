@@ -262,6 +262,24 @@ export default function AboutPage() {
             }}>{label}</Link>
           ))}
         </div>
+        {/* PullChain's Arcapush listing. The badge is an SVG drawn by arcapush.com (dark version); the image loads
+            with no referrer, and the link keeps its referrer so Arcapush can count the visits PullChain sends. */}
+        <a
+          href="https://arcapush.com/startup/edtech/pullchain-pull-blocks-master-crypto"
+          target="_blank"
+          rel="noopener"
+          style={{ display: 'block', lineHeight: 0 }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- a remote SVG badge; next/image would only pass it through */}
+          <img
+            src="https://arcapush.com/badge/product/pullchain-pull-blocks-master-crypto?theme=dark"
+            alt="PullChain on Arcapush"
+            height={28}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            style={{ display: 'block', height: '28px', width: 'auto' }}
+          />
+        </a>
       </footer>
     </div>
   );
